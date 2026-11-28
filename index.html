@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=229" />
+  <link rel="stylesheet" href="styles.css?v=231" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -390,8 +390,29 @@
           </div>
           <div class="setting-row">
             <span class="setting-icon">🔔</span>
-            <span class="setting-copy"><b>Уведомления</b><small>О завершении занятия и посылке</small></span>
-            <button class="setting-toggle" id="notifyToggle" role="switch" aria-checked="false" aria-label="Уведомления"></button>
+            <span class="setting-copy"><b>Уведомления в браузере</b><small>Пока игра открыта в фоне</small></span>
+            <button class="setting-toggle" id="notifyToggle" role="switch" aria-checked="false" aria-label="Уведомления в браузере"></button>
+          </div>
+          <div class="settings-group-title">Уведомления в Telegram</div>
+          <div class="setting-row">
+            <span class="setting-icon">📦</span>
+            <span class="setting-copy"><b>Посылка прибыла</b><small>Сообщение, когда посылка ждёт на КПП</small></span>
+            <button class="setting-toggle" id="tgNotifyPackage" role="switch" aria-checked="true" aria-label="Уведомления о посылках"></button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon">✅</span>
+            <span class="setting-copy"><b>Занятие выполнено</b><small>Если игра закрыта в момент завершения</small></span>
+            <button class="setting-toggle" id="tgNotifyAction" role="switch" aria-checked="true" aria-label="Уведомления о занятиях"></button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon">⚡</span>
+            <span class="setting-copy"><b>Энергия восстановлена</b><small>Когда энергия снова на максимуме</small></span>
+            <button class="setting-toggle" id="tgNotifyEnergy" role="switch" aria-checked="true" aria-label="Уведомления об энергии"></button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon">🤖</span>
+            <span class="setting-copy"><b>Бот в Telegram</b><small>Открой и нажми «Старт» один раз</small></span>
+            <a class="settings-action" id="tgBotLink" href="https://t.me/srochnik_game_bot?start=notify" target="_blank" rel="noopener">Открыть</a>
           </div>
           <div class="setting-row">
             <span class="setting-icon">📖</span>
@@ -444,10 +465,10 @@
     </button>
   </div>
   <nav class="bottom-nav" aria-label="Навигация">
-    <button class="nav-btn is-active" data-tab="map"><span class="nav-icon">🗺️</span><span>Гарнизон</span></button>
-    <button class="nav-btn" data-tab="rating"><span class="nav-icon">🏆</span><span>Рейтинг</span></button>
     <button class="nav-btn" data-tab="hero"><span class="nav-icon">👤</span><span>Боец</span></button>
     <button class="nav-btn" data-tab="inventory"><span class="nav-icon">🎒</span><span>Инвентарь</span></button>
+    <button class="nav-btn is-active" data-tab="map"><span class="nav-icon">🗺️</span><span>Гарнизон</span></button>
+    <button class="nav-btn" data-tab="rating"><span class="nav-icon">🏆</span><span>Рейтинг</span></button>
     <button class="nav-btn" data-tab="more"><span class="nav-icon">☰</span><span>Прочее</span></button>
   </nav>
 
@@ -490,6 +511,6 @@
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
 
-  <script src="app.js?v=229"></script>
+  <script src="app.js?v=231"></script>
 </body>
 </html>

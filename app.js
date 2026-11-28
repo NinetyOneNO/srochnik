@@ -213,6 +213,27 @@ async function toggleNotifications() {
   toast(state.settings.notify ? '🔔 Уведомления включены' : '🔕 Уведомления выключены', 'good');
 }
 
+/* ---------- telegram bot notifications ---------- */
+
+const TG_NOTIFY_KINDS = {
+  package: 'Посылки',
+  action: 'Занятия',
+  energy: 'Энергия'
+};
+
+function tgNotifyEnabled(kind) {
+  return state.settings?.tgNotify?.[kind] !== false;
+}
+
+function toggleTgNotify(kind) {
+  if (!state.settings.tgNotify) state.settings.tgNotify = { package: true, action: true, energy: true };
+  const next = !tgNotifyEnabled(kind);
+  state.settings.tgNotify[kind] = next;
+  save();
+  renderSettings();
+  toast(`${next ? '🔔' : '🔕'} ${TG_NOTIFY_KINDS[kind]}: уведомления ${next ? 'включены' : 'выключены'}`, 'good');
+}
+
 /* ---------- first-run tutorial ---------- */
 
 const TUTORIAL_STEPS = [
@@ -1271,7 +1292,12 @@ function defaultState() {
       progress: { hours: 0, earn: 0, call: 0, side: 0, main: 0, duty: 0 },
       done: {}
     },
-    settings: { sound: true, notify: false, theme: 'dark' },
+    settings: {
+      sound: true,
+      notify: false,
+      theme: 'dark',
+      tgNotify: { package: true, action: true, energy: true }
+    },
     tutorialSeen: false,
     timeVersion: 1,
     stats: {
@@ -1384,7 +1410,11 @@ function loadState(rawOverride) {
       quest: {
         index: clamp(Number(saved.quest?.index) || 0, 0, QUESTS.length)
       },
-      settings: { ...base.settings, ...(saved.settings || {}) },
+      settings: {
+        ...base.settings,
+        ...(saved.settings || {}),
+        tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
+      },
       tutorialSeen: Boolean(saved.tutorialSeen),
       log: Array.isArray(saved.log) ? saved.log : []
     };
@@ -1804,6 +1834,10 @@ const els = {
   activityDock: $('#activityDock'),
   soundToggle: $('#soundToggle'),
   notifyToggle: $('#notifyToggle'),
+  tgNotifyPackage: $('#tgNotifyPackage'),
+  tgNotifyAction: $('#tgNotifyAction'),
+  tgNotifyEnergy: $('#tgNotifyEnergy'),
+  tgBotLink: $('#tgBotLink'),
   tutorial: $('#tutorial'),
   tutorialCount: $('#tutorialCount'),
   tutorialEmoji: $('#tutorialEmoji'),
@@ -2670,6 +2704,12 @@ function renderSettings() {
     els.notifyToggle.classList.toggle('is-on', Boolean(state.settings.notify));
     els.notifyToggle.setAttribute('aria-checked', String(Boolean(state.settings.notify)));
   }
+  [['package', els.tgNotifyPackage], ['action', els.tgNotifyAction], ['energy', els.tgNotifyEnergy]].forEach(([kind, toggle]) => {
+    if (!toggle) return;
+    const on = tgNotifyEnabled(kind);
+    toggle.classList.toggle('is-on', on);
+    toggle.setAttribute('aria-checked', String(on));
+  });
 }
 
 function renderStatusLine() {
@@ -4197,14 +4237,34 @@ function renderResetConfirm(el) {
 /* ---------- tabs ---------- */
 
 const MAP_TABS = new Set(['map', 'actions', 'shop', 'plaz', 'kpp', 'canteen', 'sickbay', 'staff']);
+const MORE_TABS = new Set(['more', 'achievements', 'log', 'settings', 'admin']);
 
-function setTab(tab) {
+// Каждая вкладка нижней панели запоминает свой последний открытый подраздел.
+const tabMemory = { map: 'map', hero: 'hero', inventory: 'inventory', rating: 'rating', more: 'more' };
+const tabScroll = {};
+
+function navRootFor(tab) {
+  if (MAP_TABS.has(tab)) return 'map';
+  if (MORE_TABS.has(tab)) return 'more';
+  return tab;
+}
+
+function currentPanelName() {
+  return document.querySelector('.panel.is-active')?.dataset.panel || 'map';
+}
+
+function setTab(tab, { restoreScroll = false, restore = false } = {}) {
+  const previous = currentPanelName();
+  tabMemory[navRootFor(tab)] = tab;
+  if (previous && previous !== tab) tabScroll[previous] = window.scrollY;
   if (tab === 'log' && !document.querySelector('[data-panel="log"]')?.classList.contains('is-active')) {
     renderLog(true);
-    const scroll = $('#logScroll');
-    if (scroll) scroll.scrollTop = 0;
+    if (!restore) {
+      const scroll = $('#logScroll');
+      if (scroll) scroll.scrollTop = 0;
+    }
   }
-  if (tab === 'staff') {
+  if (tab === 'staff' && !restore) {
     staffTab = 'leaderboard';
     renderStaffTab();
   }
@@ -4214,14 +4274,17 @@ function setTab(tab) {
     panel.classList.toggle('is-active', panel.dataset.panel === tab);
   });
   $$('.nav-btn').forEach((btn) => {
-    const active = btn.dataset.tab === tab || (btn.dataset.tab === 'map' && MAP_TABS.has(tab)) ||
-      (btn.dataset.tab === 'more' && ['achievements', 'log', 'settings', 'admin'].includes(tab));
-    btn.classList.toggle('is-active', active);
+    btn.classList.toggle('is-active', btn.dataset.tab === navRootFor(tab));
   });
   if (tab === 'inventory') renderInventory();
 
   if (window.matchMedia('(max-width: 719px)').matches) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (restoreScroll && tabScroll[tab] != null) {
+      const top = tabScroll[tab];
+      requestAnimationFrame(() => window.scrollTo({ top, behavior: 'auto' }));
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 }
 
@@ -4489,7 +4552,15 @@ function bindEvents() {
 
   $$('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      setTab(btn.dataset.tab);
+      const root = btn.dataset.tab;
+      if (btn.classList.contains('is-active')) {
+        // Повторное нажатие по активной вкладке возвращает её главный экран.
+        tabMemory[root] = root;
+        delete tabScroll[root];
+        setTab(root);
+      } else {
+        setTab(tabMemory[root] || root, { restoreScroll: true, restore: true });
+      }
       haptic();
       playSound('click');
     });
@@ -4574,6 +4645,9 @@ function bindEvents() {
     toast(state.settings.sound ? '🔊 Звуки включены' : '🔇 Звуки выключены', 'info');
   });
   $('#notifyToggle').addEventListener('click', toggleNotifications);
+  $('#tgNotifyPackage')?.addEventListener('click', () => toggleTgNotify('package'));
+  $('#tgNotifyAction')?.addEventListener('click', () => toggleTgNotify('action'));
+  $('#tgNotifyEnergy')?.addEventListener('click', () => toggleTgNotify('energy'));
   $('#cloudSaveBtn').addEventListener('click', async () => {
     if (!cloudReady) {
       toast('☁️ Откройте игру в Telegram и проверьте соединение', 'info');
