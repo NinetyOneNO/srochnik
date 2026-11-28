@@ -4263,16 +4263,35 @@ function renderResetConfirm(el) {
   el.innerHTML = `
     <div class="sheet-emoji">🔄</div>
     <h3 class="sheet-title">Начать службу заново?</h3>
-    <p class="sheet-text">Весь прогресс, деньги и уровни будут сброшены${cloudReady ? ' также в аккаунте Telegram' : ' на этом устройстве'}. Как будто снова призыв.</p>
+    <p class="sheet-text">Весь прогресс, деньги и уровни будут сброшены${cloudReady ? ' также в аккаунте Telegram' : ' на этом устройстве'}. Как будто снова призыв. Восстановить прогресс не получится.</p>
+    <label class="confirm-reset-field">
+      <span>Напишите слово «Сбросить», чтобы подтвердить</span>
+      <input class="name-input" id="resetConfirmInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Сбросить" aria-label="Подтверждение сброса" />
+    </label>
     <div class="sheet-actions">
       <button class="btn btn-ghost" data-close>Отмена</button>
-      <button class="btn btn-danger" id="confirmReset">Сбросить</button>
+      <button class="btn btn-danger" id="confirmReset" disabled>Сбросить</button>
     </div>
   `;
 
   const btn = $('#confirmReset', el);
+  const input = $('#resetConfirmInput', el);
+  const isConfirmed = () => (input?.value || '').trim().toLowerCase() === 'сбросить';
+  const syncConfirm = () => { if (btn) btn.disabled = !isConfirmed(); };
+  input?.addEventListener('input', syncConfirm);
+  input?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (isConfirmed()) btn?.click();
+  });
+  syncConfirm();
   if (btn) {
     btn.addEventListener('click', async () => {
+      if (!isConfirmed()) {
+        toast('Напишите слово «Сбросить» для подтверждения', 'info');
+        input?.focus();
+        return;
+      }
       if (tg?.initData && !cloudReady) {
         toast('Для сброса подключитесь к облаку и перезапустите игру.', 'bad');
         return;
