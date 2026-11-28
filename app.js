@@ -225,13 +225,64 @@ function tgNotifyEnabled(kind) {
   return state.settings?.tgNotify?.[kind] !== false;
 }
 
-function toggleTgNotify(kind) {
+function toggleTgNotify(kind, { silent = false } = {}) {
   if (!state.settings.tgNotify) state.settings.tgNotify = { package: true, action: true, energy: true };
   const next = !tgNotifyEnabled(kind);
   state.settings.tgNotify[kind] = next;
   save();
   renderSettings();
-  toast(`${next ? '🔔' : '🔕'} ${TG_NOTIFY_KINDS[kind]}: уведомления ${next ? 'включены' : 'выключены'}`, 'good');
+  if (!silent) toast(`${next ? '🔔' : '🔕'} ${TG_NOTIFY_KINDS[kind]}: уведомления ${next ? 'включены' : 'выключены'}`, 'good');
+}
+
+function maybeShowNotifySetup() {
+  if (state.notifySetupSeen || !state.nameChosen) return;
+  state.notifySetupSeen = true;
+  save();
+  openModal((el) => renderNotifySetupSheet(el));
+}
+
+function renderNotifySetupSheet(el) {
+  const rows = [
+    ['package', '📦', 'Посылки', 'Посылка прибыла на КПП'],
+    ['action', '✅', 'Занятия', 'Основное занятие завершилось'],
+    ['energy', '⚡', 'Энергия', 'Восстановилась до максимума']
+  ];
+  el.innerHTML = `
+    <div class="sheet-emoji">🔔</div>
+    <h3 class="sheet-title">Уведомления в Telegram</h3>
+    <p class="sheet-text">Бот напишет, если ты не в игре. Выбери, что присылать:</p>
+    <div class="notify-setup">
+      ${rows.map(([kind, icon, title, note]) => `
+        <div class="setting-row notify-setup-row" data-tg-kind="${kind}" role="switch" tabindex="0" aria-checked="${tgNotifyEnabled(kind)}">
+          <span class="setting-icon">${icon}</span>
+          <span class="setting-copy"><b>${title}</b><small>${note}</small></span>
+          <span class="setting-toggle ${tgNotifyEnabled(kind) ? 'is-on' : ''}" aria-hidden="true"></span>
+        </div>`).join('')}
+    </div>
+    <p class="sheet-sub">Сообщения придут только после «Старта» в боте.</p>
+    <div class="sheet-actions">
+      <a class="btn btn-ghost" href="https://t.me/srochnik_game_bot?start=notify" target="_blank" rel="noopener">Открыть бота</a>
+      <button class="btn btn-primary" type="button" data-close>Готово</button>
+    </div>
+  `;
+  $$('[data-tg-kind]', el).forEach((row) => {
+    const kind = row.dataset.tgKind;
+    const paint = () => {
+      const on = tgNotifyEnabled(kind);
+      row.setAttribute('aria-checked', String(on));
+      row.querySelector('.setting-toggle')?.classList.toggle('is-on', on);
+    };
+    const flip = () => {
+      toggleTgNotify(kind, { silent: true });
+      paint();
+    };
+    row.addEventListener('click', flip);
+    row.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      flip();
+    });
+  });
 }
 
 /* ---------- first-run tutorial ---------- */
@@ -281,6 +332,7 @@ function closeTutorial() {
   els.tutorial.setAttribute('aria-hidden', 'true');
   state.tutorialSeen = true;
   save();
+  maybeShowNotifySetup();
 }
 
 /* ---------- game data ---------- */
@@ -1299,6 +1351,7 @@ function defaultState() {
       tgNotify: { package: true, action: true, energy: true }
     },
     tutorialSeen: false,
+    notifySetupSeen: false,
     timeVersion: 1,
     stats: {
       duties: 0,
@@ -1416,6 +1469,7 @@ function loadState(rawOverride) {
         tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
       },
       tutorialSeen: Boolean(saved.tutorialSeen),
+      notifySetupSeen: Boolean(saved.notifySetupSeen),
       log: Array.isArray(saved.log) ? saved.log : []
     };
 
@@ -4784,6 +4838,7 @@ async function boot() {
     if ($('[data-panel="hero"]')?.classList.contains('is-active')) updateHpHint();
   }, 1000);
   if (!state.nameChosen) openModal((el) => renderProfileSheet(el, { required: true, focusName: true }));
+  else if (state.tutorialSeen) maybeShowNotifySetup();
   else showTutorial();
 }
 

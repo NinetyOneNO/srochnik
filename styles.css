@@ -911,6 +911,11 @@ button:focus-visible {
 .settings-note { margin-top: 14px; }
 .settings-group-title { margin: 16px 0 2px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 a.settings-action { display: inline-flex; align-items: center; text-decoration: none; }
+.notify-setup { margin-top: 12px; }
+.notify-setup-row { cursor: pointer; }
+.notify-setup-row:last-child { border-bottom: 0; }
+.notify-setup-row:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sheet-actions a.btn { text-decoration: none; }
 .setting-toggle { position: relative; width: 44px; height: 26px; flex: none; border: 0; border-radius: 20px; background: #47513b; cursor: pointer; }
 .setting-toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #eef3e2; transition: transform .2s; }
 .setting-toggle.is-on { background: #87b92c; }
