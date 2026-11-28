@@ -903,6 +903,12 @@ button:focus-visible {
 .status-track { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px; background: rgba(255,255,255,.08); }
 .status-track i { display: block; width: 0; height: 100%; background: var(--lime); }
 .settings-card { padding: 4px 14px 14px; }
+.settings-tabs { display: flex; gap: 6px; margin: 2px 0 12px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card-2); }
+.settings-tabs button { flex: 1; padding: 10px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.settings-tabs button.is-active { color: var(--text); background: rgba(127, 145, 175, .22); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.settings-tabs button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.settings-page { display: none; }
+.settings-page.is-active { display: block; }
 .setting-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .setting-icon { font-size: 22px; }
 .setting-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }

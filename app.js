@@ -2734,7 +2734,21 @@ function renderAll() {
   renderSettings();
 }
 
+let settingsTab = 'general';
+
+function renderSettingsTab() {
+  $$('[data-settings-tab]').forEach((btn) => {
+    const active = btn.dataset.settingsTab === settingsTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  $$('[data-settings-page]').forEach((page) => {
+    page.classList.toggle('is-active', page.dataset.settingsPage === settingsTab);
+  });
+}
+
 function renderSettings() {
+  renderSettingsTab();
   const theme = state.settings.theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#e9eef7' : '#0a0c12');
@@ -4689,6 +4703,17 @@ function bindEvents() {
   $('#settingsReset').addEventListener('click', () => {
     haptic();
     openModal(renderResetConfirm);
+  });
+
+  $$('[data-settings-tab]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = button.dataset.settingsTab === 'notifications' ? 'notifications' : 'general';
+      if (settingsTab === next) return;
+      settingsTab = next;
+      haptic();
+      playSound('click');
+      renderSettingsTab();
+    });
   });
 
   $('#soundToggle').addEventListener('click', () => {

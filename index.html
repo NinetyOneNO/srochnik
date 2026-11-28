@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=232" />
+  <link rel="stylesheet" href="styles.css?v=233" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -377,72 +377,82 @@
             <p class="panel-sub">Звук, уведомления и обучение</p>
           </div>
         </div>
+        <div class="settings-tabs" role="tablist" aria-label="Разделы настроек">
+          <button type="button" class="is-active" data-settings-tab="general" role="tab" aria-selected="true">Основные</button>
+          <button type="button" data-settings-tab="notifications" role="tab" aria-selected="false">Уведомления</button>
+        </div>
         <div class="card settings-card">
-          <div class="setting-row">
-            <span class="setting-icon">🎨</span>
-            <span class="setting-copy"><b>Тема</b><small>Оформление игры</small></span>
-            <div class="theme-choice" role="group" aria-label="Тема оформления"><button type="button" data-theme-choice="dark" aria-pressed="true">Тёмная</button><button type="button" data-theme-choice="light" aria-pressed="false">Светлая</button></div>
+          <div class="settings-page is-active" data-settings-page="general" role="tabpanel">
+            <div class="setting-row">
+              <span class="setting-icon">🎨</span>
+              <span class="setting-copy"><b>Тема</b><small>Оформление игры</small></span>
+              <div class="theme-choice" role="group" aria-label="Тема оформления"><button type="button" data-theme-choice="dark" aria-pressed="true">Тёмная</button><button type="button" data-theme-choice="light" aria-pressed="false">Светлая</button></div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">🔊</span>
+              <span class="setting-copy"><b>Звуки</b><small>Клики, награды и достижения</small></span>
+              <button class="setting-toggle" id="soundToggle" role="switch" aria-checked="true" aria-label="Звуки"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">📖</span>
+              <span class="setting-copy"><b>Обучение</b><small>Короткая памятка по игре</small></span>
+              <button class="settings-action" id="tutorialBtn">Пройти</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">☁️</span>
+              <span class="setting-copy"><b>Сохранить прогресс</b><small>Отправить сохранение в аккаунт Telegram</small></span>
+              <button class="settings-action" id="cloudSaveBtn">Сохранить</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">🧹</span>
+              <span class="setting-copy"><b>Очистить старые события</b><small>Удалить локальный архив старше 24 часов, не затрагивая прогресс</small></span>
+              <button class="settings-action" id="clearArchiveBtn">Очистить</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">🔄</span>
+              <span class="setting-copy"><b>Новая служба</b><small>Удалить локальный прогресс</small></span>
+              <button class="settings-action is-danger" id="settingsReset">Сбросить</button>
+            </div>
+            <div class="setting-row" id="adminRow" hidden>
+              <span class="setting-icon">🛡️</span>
+              <span class="setting-copy"><b>Панель администратора</b><small>Редактирование игроков</small></span>
+              <button class="settings-action" id="adminBtn">Открыть</button>
+            </div>
+            <div class="setting-row" id="adminRowLocal" hidden>
+              <span class="setting-icon">🧪</span>
+              <span class="setting-copy"><b>Локальная панель</b><small>Только на localhost</small></span>
+              <button class="settings-action" id="adminLocalBtn">Открыть</button>
+            </div>
           </div>
-          <div class="setting-row">
-            <span class="setting-icon">🔊</span>
-            <span class="setting-copy"><b>Звуки</b><small>Клики, награды и достижения</small></span>
-            <button class="setting-toggle" id="soundToggle" role="switch" aria-checked="true" aria-label="Звуки"></button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">🔔</span>
-            <span class="setting-copy"><b>Уведомления в браузере</b><small>Пока игра открыта в фоне</small></span>
-            <button class="setting-toggle" id="notifyToggle" role="switch" aria-checked="false" aria-label="Уведомления в браузере"></button>
-          </div>
-          <div class="settings-group-title">Уведомления в Telegram</div>
-          <div class="setting-row">
-            <span class="setting-icon">📦</span>
-            <span class="setting-copy"><b>Посылка прибыла</b><small>Сообщение, когда посылка ждёт на КПП</small></span>
-            <button class="setting-toggle" id="tgNotifyPackage" role="switch" aria-checked="true" aria-label="Уведомления о посылках"></button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">✅</span>
-            <span class="setting-copy"><b>Занятие выполнено</b><small>Если игра закрыта в момент завершения</small></span>
-            <button class="setting-toggle" id="tgNotifyAction" role="switch" aria-checked="true" aria-label="Уведомления о занятиях"></button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">⚡</span>
-            <span class="setting-copy"><b>Энергия восстановлена</b><small>Когда энергия снова на максимуме</small></span>
-            <button class="setting-toggle" id="tgNotifyEnergy" role="switch" aria-checked="true" aria-label="Уведомления об энергии"></button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">🤖</span>
-            <span class="setting-copy"><b>Бот в Telegram</b><small>Открой и нажми «Старт» один раз</small></span>
-            <a class="settings-action" id="tgBotLink" href="https://t.me/srochnik_game_bot?start=notify" target="_blank" rel="noopener">Открыть</a>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">📖</span>
-            <span class="setting-copy"><b>Обучение</b><small>Короткая памятка по игре</small></span>
-            <button class="settings-action" id="tutorialBtn">Пройти</button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">☁️</span>
-            <span class="setting-copy"><b>Сохранить прогресс</b><small>Отправить сохранение в аккаунт Telegram</small></span>
-            <button class="settings-action" id="cloudSaveBtn">Сохранить</button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">🧹</span>
-            <span class="setting-copy"><b>Очистить старые события</b><small>Удалить локальный архив старше 24 часов, не затрагивая прогресс</small></span>
-            <button class="settings-action" id="clearArchiveBtn">Очистить</button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon">🔄</span>
-            <span class="setting-copy"><b>Новая служба</b><small>Удалить локальный прогресс</small></span>
-            <button class="settings-action is-danger" id="settingsReset">Сбросить</button>
-          </div>
-          <div class="setting-row" id="adminRow" hidden>
-            <span class="setting-icon">🛡️</span>
-            <span class="setting-copy"><b>Панель администратора</b><small>Редактирование игроков</small></span>
-            <button class="settings-action" id="adminBtn">Открыть</button>
-          </div>
-          <div class="setting-row" id="adminRowLocal" hidden>
-            <span class="setting-icon">🧪</span>
-            <span class="setting-copy"><b>Локальная панель</b><small>Только на localhost</small></span>
-            <button class="settings-action" id="adminLocalBtn">Открыть</button>
+          <div class="settings-page" data-settings-page="notifications" role="tabpanel">
+            <div class="settings-group-title">В браузере</div>
+            <div class="setting-row">
+              <span class="setting-icon">🔔</span>
+              <span class="setting-copy"><b>Уведомления в браузере</b><small>Пока игра открыта в фоне</small></span>
+              <button class="setting-toggle" id="notifyToggle" role="switch" aria-checked="false" aria-label="Уведомления в браузере"></button>
+            </div>
+            <div class="settings-group-title">В Telegram</div>
+            <div class="setting-row">
+              <span class="setting-icon">📦</span>
+              <span class="setting-copy"><b>Посылка прибыла</b><small>Сообщение, когда посылка ждёт на КПП</small></span>
+              <button class="setting-toggle" id="tgNotifyPackage" role="switch" aria-checked="true" aria-label="Уведомления о посылках"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">✅</span>
+              <span class="setting-copy"><b>Занятие выполнено</b><small>Если игра закрыта в момент завершения</small></span>
+              <button class="setting-toggle" id="tgNotifyAction" role="switch" aria-checked="true" aria-label="Уведомления о занятиях"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">⚡</span>
+              <span class="setting-copy"><b>Энергия восстановлена</b><small>Когда энергия снова на максимуме</small></span>
+              <button class="setting-toggle" id="tgNotifyEnergy" role="switch" aria-checked="true" aria-label="Уведомления об энергии"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">🤖</span>
+              <span class="setting-copy"><b>Бот в Telegram</b><small>Открой и нажми «Старт» один раз</small></span>
+              <a class="settings-action" id="tgBotLink" href="https://t.me/srochnik_game_bot?start=notify" target="_blank" rel="noopener">Открыть</a>
+            </div>
+            <p class="settings-note">Сообщения приходят, только если в боте нажата «Старт».</p>
           </div>
           <p class="settings-note" id="cloudStatus">Подключение сохранения…</p>
         </div>
@@ -511,6 +521,6 @@
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
 
-  <script src="app.js?v=232"></script>
+  <script src="app.js?v=233"></script>
 </body>
 </html>
