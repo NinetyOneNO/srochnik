@@ -4526,16 +4526,43 @@ function scheduleGameTick() {
 /* ---------- boot ---------- */
 
 // Fullscreen в Telegram рисует кнопки управления поверх страницы.
-// contentSafeAreaInset учитывает и вырез, и панель Telegram, поэтому берём максимум.
-function syncTelegramInsets() {
-  if (!tg) return;
+// contentSafeAreaInset должен учитывать и вырез, и панель Telegram, но часть
+// клиентов отдаёт там только вырез. Поэтому в полноэкранном режиме добавляем
+// запас на строку кнопок и пересчитываем отступ несколько раз после запуска.
+const TG_FULLSCREEN_BUTTONS = 72;
+
+function telegramInsets() {
   const safe = tg.safeAreaInset || {};
   const content = tg.contentSafeAreaInset || {};
-  const top = Math.max(0, Number(safe.top) || 0, Number(content.top) || 0);
-  const bottom = Math.max(0, Number(safe.bottom) || 0, Number(content.bottom) || 0);
+  const safeTop = Math.max(0, Number(safe.top) || 0);
+  const contentTop = Math.max(0, Number(content.top) || 0);
+  const fullscreen = tg.isFullscreen === true;
+  // Если панель кнопок уже вошла в contentSafeAreaInset, запас не нужен.
+  const buttonsTop = fullscreen && contentTop < safeTop + TG_FULLSCREEN_BUTTONS ? safeTop + TG_FULLSCREEN_BUTTONS : 0;
+  return {
+    top: Math.max(safeTop, contentTop, buttonsTop),
+    bottom: Math.max(0, Number(safe.bottom) || 0, Number(content.bottom) || 0)
+  };
+}
+
+function syncTelegramInsets() {
+  if (!tg) return;
+  const insets = telegramInsets();
   const root = document.documentElement;
-  root.style.setProperty('--tg-safe-top', `${top}px`);
-  root.style.setProperty('--tg-safe-bottom', `${bottom}px`);
+  root.style.setProperty('--tg-safe-top', `${insets.top}px`);
+  root.style.setProperty('--tg-safe-bottom', `${insets.bottom}px`);
+}
+
+function watchTelegramInsets() {
+  let tries = 0;
+  const tick = () => {
+    syncTelegramInsets();
+    tries += 1;
+    if (tries < 12) window.setTimeout(tick, tries < 4 ? 250 : 1000);
+  };
+  tick();
+  window.addEventListener('resize', syncTelegramInsets);
+  window.visualViewport?.addEventListener('resize', syncTelegramInsets);
 }
 
 function initTelegram() {
@@ -4549,6 +4576,7 @@ function initTelegram() {
     ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged'].forEach((event) => {
       try { tg.onEvent(event, syncTelegramInsets); } catch (e) { /* старые клиенты */ }
     });
+    watchTelegramInsets();
   } catch (e) {
     /* Telegram API may be partially available */
   }
