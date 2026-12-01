@@ -1467,7 +1467,7 @@ function loadState(rawOverride) {
       settings: {
         ...base.settings,
         ...(saved.settings || {}),
-        tgTopExtra: clamp(Number(saved.settings?.tgTopExtra) || 0, 0, 60),
+        tgTopExtra: clamp(Number(saved.settings?.tgTopExtra) || 0, TG_TOP_EXTRA_MIN, TG_TOP_EXTRA_MAX),
         tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
       },
       tutorialSeen: Boolean(saved.tutorialSeen),
@@ -2778,9 +2778,9 @@ function renderSettings() {
   if (insetRow) {
     insetRow.hidden = !tg?.initData;
     const extra = topInsetExtra();
-    if ($('#insetValue')) $('#insetValue').textContent = extra ? `+${extra}` : '0';
-    if ($('#insetMinus')) $('#insetMinus').disabled = extra <= 0;
-    if ($('#insetPlus')) $('#insetPlus').disabled = extra >= 60;
+    if ($('#insetValue')) $('#insetValue').textContent = extra > 0 ? `+${extra}` : extra < 0 ? `−${Math.abs(extra)}` : '0';
+    if ($('#insetMinus')) $('#insetMinus').disabled = extra <= TG_TOP_EXTRA_MIN;
+    if ($('#insetPlus')) $('#insetPlus').disabled = extra >= TG_TOP_EXTRA_MAX;
   }
   [['package', els.tgNotifyPackage], ['action', els.tgNotifyAction], ['energy', els.tgNotifyEnergy]].forEach(([kind, toggle]) => {
     if (!toggle) return;
@@ -4541,6 +4541,10 @@ function scheduleGameTick() {
 // запас на строку кнопок и пересчитываем отступ несколько раз после запуска.
 const TG_FULLSCREEN_BUTTONS = 48;
 const TG_DEFAULT_TOP_GAP = 12;
+// Ручная подстройка отступа: минус подтягивает панель к кнопкам Telegram.
+const TG_TOP_EXTRA_MIN = -32;
+const TG_TOP_EXTRA_MAX = 60;
+const TG_TOP_EXTRA_STEP = 4;
 
 function telegramInsets() {
   const safe = tg.safeAreaInset || {};
@@ -4569,7 +4573,7 @@ function topGapPx() {
 }
 
 function topInsetExtra() {
-  return clamp(Number(state?.settings?.tgTopExtra) || 0, 0, 60);
+  return clamp(Number(state?.settings?.tgTopExtra) || 0, TG_TOP_EXTRA_MIN, TG_TOP_EXTRA_MAX);
 }
 
 function syncTelegramInsets() {
@@ -4577,7 +4581,7 @@ function syncTelegramInsets() {
   const insets = telegramInsets();
   const root = document.documentElement;
   root.style.setProperty('--tg-top-gap', `${topGapPx()}px`);
-  root.style.setProperty('--tg-safe-top', `${insets.top + topInsetExtra()}px`);
+  root.style.setProperty('--tg-safe-top', `${Math.max(0, insets.top + topInsetExtra())}px`);
   root.style.setProperty('--tg-safe-bottom', `${insets.bottom}px`);
 }
 
@@ -4819,9 +4823,9 @@ function bindEvents() {
   $('#tgNotifyPackage')?.addEventListener('click', () => toggleTgNotify('package'));
   $('#tgNotifyAction')?.addEventListener('click', () => toggleTgNotify('action'));
   $('#tgNotifyEnergy')?.addEventListener('click', () => toggleTgNotify('energy'));
-  [['#insetMinus', -4], ['#insetPlus', 4]].forEach(([selector, step]) => {
+  [['#insetMinus', -TG_TOP_EXTRA_STEP], ['#insetPlus', TG_TOP_EXTRA_STEP]].forEach(([selector, step]) => {
     $(selector)?.addEventListener('click', () => {
-      const next = clamp(topInsetExtra() + step, 0, 60);
+      const next = clamp(topInsetExtra() + step, TG_TOP_EXTRA_MIN, TG_TOP_EXTRA_MAX);
       if (next === state.settings.tgTopExtra) return;
       state.settings.tgTopExtra = next;
       haptic();
