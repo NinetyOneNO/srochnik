@@ -4033,6 +4033,7 @@ function renderAdmin(el) {
          </div>
          <div class="admin-grant"><h4>Выдать предмет</h4><div class="admin-grant-row"><select id="adminGrantItem">${SHOP.map((item) => `<option value="${item.id}">${item.icon} ${item.name}</option>`).join('')}</select><input id="adminGrantAmount" type="number" min="1" max="1000000" value="1" inputmode="numeric" aria-label="Количество предметов"><button type="button" class="btn btn-ghost" id="adminGrantButton">Выдать</button></div></div>
          ${adminItemRows(player.data)}
+         <div class="admin-history"><h4>История сохранений</h4><p class="sheet-text">Последние 12 ревизий. Восстановление создаёт новую ревизию, текущая остаётся в истории.</p><div id="adminHistory">Загрузка…</div></div>
         <details class="admin-advanced"><summary>Полное сохранение (JSON)</summary><p class="sheet-text">Для опытных пользователей: ошибки могут повредить прогресс. Сохраняется отдельно от полей выше.</p><textarea id="adminData" rows="12" spellcheck="false"></textarea><button class="btn btn-ghost" id="adminSaveJson">Сохранить JSON</button></details>
          <button class="btn btn-primary" id="adminSave">Сохранить изменения</button>
          <button class="btn btn-ghost" id="adminBan">${player.banned ? 'Разблокировать' : 'Заблокировать'}</button>
@@ -4041,6 +4042,31 @@ function renderAdmin(el) {
       for (const [suffix, key] of Object.entries(fields)) $(`#admin${suffix}`, editor).value = player.data[key] ?? (key === 'maxEnergy' || key === 'maxHp' ? 100 : key === 'name' ? '' : 0);
       bindAdminRank($('#adminRank', editor), $('#adminXp', editor));
       $('#adminData', editor).value = JSON.stringify(player.data, null, 2);
+      adminRequest('history', id).then((result) => {
+        const box = $('#adminHistory', editor);
+        if (!box) return;
+        const entries = Array.isArray(result.history) ? result.history : [];
+        if (!entries.length) { box.textContent = 'История пока пуста — она начнёт заполняться с этого момента'; return; }
+        box.innerHTML = entries.map((entry) => {
+          const when = entry.createdAt ? new Date(entry.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+          const current = entry.revision === player.revision;
+          return `<div class="admin-history-row"><div><b>ревизия ${entry.revision}${current ? ' · сейчас' : ''}</b><small>${when} · ${fmt(entry.xp)} XP · ${rub(entry.money)} · ${fmt(entry.actions)} действий</small></div><button class="btn btn-ghost" data-history-revision="${entry.revision}"${current ? ' disabled' : ''}>Вернуть</button></div>`;
+        }).join('');
+        box.addEventListener('click', async (event) => {
+          const button = event.target.closest('[data-history-revision]');
+          if (!button || button.disabled) return;
+          const revision = Number(button.dataset.historyRevision);
+          if (!confirm(`Вернуть сохранение игрока ${id} к ревизии ${revision}? Текущее состояние останется в истории.`)) return;
+          try {
+            await adminRequest('restore', id, null, revision);
+            toast('Сохранение восстановлено', 'good');
+            $('#adminLoad', el).click();
+          } catch (err) { toast(err.message, 'bad'); }
+        });
+      }).catch(() => {
+        const box = $('#adminHistory', editor);
+        if (box) box.textContent = 'История недоступна: примените миграцию истории и обновите Edge Function';
+      });
       const submit = async (data) => {
         if (!confirm(`Сохранить изменения игрока ${id}?`)) return;
         try { await adminRequest('save', id, data, player.revision); toast('Сохранение обновлено', 'good'); $('#adminLoad', el).click(); }
