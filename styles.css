@@ -2016,8 +2016,29 @@ a.settings-action { display: inline-flex; align-items: center; text-decoration: 
 .admin-history-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
 .admin-history-row .btn { flex: 0 0 auto; width: auto; min-width: 76px; padding: 7px 10px; font-size: 11px; }
 .admin-history-row .btn:disabled { opacity: .45; cursor: default; }
+.admin-history-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.admin-history-actions .btn { min-width: 0; }
+.admin-label select { width: 100%; padding: 10px; margin: 6px 0 12px; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; }
+
+/* Админский вид: своя нижняя панель и только рабочие экраны. */
+.admin-view .player-nav { display: none; }
+.admin-view .admin-nav { display: grid; }
+.admin-view .activity-dock { display: none !important; }
+.admin-view .map-panel,
+.admin-view .hero-panel,
+.admin-view .inventory-panel,
+.admin-view .actions-panel,
+.admin-view .shop-panel,
+.admin-view [data-panel="plaz"],
+.admin-view [data-panel="kpp"],
+.admin-view [data-panel="canteen"],
+.admin-view [data-panel="sickbay"],
+.admin-view [data-panel="staff"] {
+  display: none !important;
+}
 .admin-advanced summary { cursor: pointer; }
 .admin-panel-card { padding: 16px; }
+#playersContent:empty, #itemsContent:empty, #tasksContent:empty { display: none; }
 .admin-local-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .admin-local-head h3 { margin: 0 0 4px; }
 .admin-local-head p { margin: 0; color: var(--muted); font-size: 11px; }

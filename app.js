@@ -1354,6 +1354,7 @@ function defaultState() {
       sound: true,
       notify: false,
       theme: 'dark',
+      adminView: true,
       tgTopExtra: 0,
       tgNotify: { package: true, action: true, energy: true }
     },
@@ -1503,6 +1504,7 @@ function loadState(rawOverride) {
         ...base.settings,
         ...(saved.settings || {}),
         tgTopExtra: clamp(Number(saved.settings?.tgTopExtra) || 0, TG_TOP_EXTRA_MIN, TG_TOP_EXTRA_MAX),
+        adminView: saved.settings?.adminView !== false,
         tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
       },
       tutorialSeen: Boolean(saved.tutorialSeen),
@@ -4159,6 +4161,244 @@ function renderAdmin(el) {
   });
 }
 
+/* ---------- админский вид ---------- */
+
+let adminPlayersCache = null;
+let adminPlayer = { id: '', data: null, revision: null, banned: false };
+let adminItemsDraft = null;
+
+function adminViewOn() {
+  return isAdmin && cloudReady && state.settings.adminView !== false;
+}
+
+function adminPlayerPicker() {
+  const options = ['<option value="">— выбери игрока —</option>'];
+  (adminPlayersCache || []).forEach((player) => {
+    const selected = player.telegram_id === adminPlayer.id ? ' selected' : '';
+    options.push(`<option value="${escapeHtml(player.telegram_id)}"${selected}>${escapeHtml(player.name)} · ${escapeHtml(player.telegram_id)}</option>`);
+  });
+  return `<label class="admin-label">Игрок<select id="adminPlayerSelect">${options.join('')}</select></label>`;
+}
+
+async function ensureAdminPlayers(force = false) {
+  if (adminPlayersCache && !force) return adminPlayersCache;
+  const result = await adminRequest('list');
+  adminPlayersCache = Array.isArray(result.players) ? result.players : [];
+  return adminPlayersCache;
+}
+
+async function loadAdminPlayer(id) {
+  const result = await adminRequest('get', id);
+  if (!result || !result.data) throw new Error('Игрок не найден');
+  adminPlayer = { id, data: result.data, revision: result.revision, banned: Boolean(result.banned) };
+  adminItemsDraft = null;
+}
+
+function bindAdminPlayerPicker(root, rerender) {
+  const select = $('#adminPlayerSelect', root);
+  if (!select) return;
+  select.onchange = async () => {
+    const id = select.value;
+    try {
+      if (id) await loadAdminPlayer(id);
+      else adminPlayer = { id: '', data: null, revision: null, banned: false };
+      adminItemsDraft = null;
+      await rerender();
+    } catch (err) {
+      toast(err.message || 'Не удалось загрузить игрока', 'bad');
+    }
+  };
+}
+
+async function saveAdminPlayer(mutate, successText) {
+  if (!adminPlayer.id || !adminPlayer.data) return;
+  const data = JSON.parse(JSON.stringify(adminPlayer.data));
+  mutate(data);
+  try {
+    await adminRequest('save', adminPlayer.id, data, adminPlayer.revision);
+    await loadAdminPlayer(adminPlayer.id);
+    toast(successText, 'good');
+    renderCurrentAdminTab();
+  } catch (err) {
+    toast(err.message || 'Не удалось сохранить', 'bad');
+  }
+}
+
+function renderCurrentAdminTab() {
+  const panel = currentPanelName();
+  if (panel === 'players') renderPlayersPanel();
+  else if (panel === 'items') renderItemsPanel();
+  else if (panel === 'tasks') renderTasksPanel();
+}
+
+function renderPlayersPanel() {
+  const box = $('#playersContent');
+  if (!box) return;
+  adminPlayersCache = null;
+  renderAdmin(box);
+}
+
+function adminRewardText(reward) {
+  if (!reward) return '';
+  const parts = [];
+  if (reward.xp) parts.push(`+${fmt(reward.xp)} XP`);
+  if (reward.money) parts.push(`+${fmt(reward.money)} ₽`);
+  if (reward.energy) parts.push(`+${fmt(reward.energy)} ⚡`);
+  if (reward.morale) parts.push(`+${fmt(reward.morale)} 🔥`);
+  return parts.join(' · ');
+}
+
+async function renderItemsPanel() {
+  const box = $('#itemsContent');
+  if (!box) return;
+  box.innerHTML = '<p class="sheet-text">Загрузка…</p>';
+  try {
+    await ensureAdminPlayers();
+  } catch (err) {
+    box.innerHTML = `<p class="sheet-text">Не удалось загрузить игроков: ${escapeHtml(err.message || '')}</p>`;
+    return;
+  }
+  if (!adminPlayer.data) {
+    box.innerHTML = `${adminPlayerPicker()}<p class="sheet-text">Выбери игрока — покажу его предметы и улучшения.</p>`;
+    bindAdminPlayerPicker(box, renderItemsPanel);
+    return;
+  }
+  if (!adminItemsDraft) {
+    adminItemsDraft = {
+      inventory: { ...(adminPlayer.data.inventory || {}) },
+      purchases: { ...(adminPlayer.data.purchases || {}) }
+    };
+  }
+  const rows = SHOP.map((item) => {
+    const bucket = item.permanent ? adminItemsDraft.purchases : adminItemsDraft.inventory;
+    const count = Number(bucket[item.id] || 0);
+    const limit = item.max ? ` · максимум ${item.max}` : '';
+    return `<div class="admin-item-row"><span class="admin-item-name">${item.icon} <b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.desc || '')} · ${fmt(item.price)} ₽${limit}</small></span><input class="admin-item-count" data-item-count="${item.id}" type="number" min="0" max="1000000" value="${count}" aria-label="Количество ${escapeHtml(item.name)}"><button type="button" data-item-step="-1" data-item-id="${item.id}" aria-label="Убрать ${escapeHtml(item.name)}">−</button><button type="button" data-item-step="1" data-item-id="${item.id}" aria-label="Выдать ${escapeHtml(item.name)}">+</button></div>`;
+  }).join('');
+  box.innerHTML = `${adminPlayerPicker()}
+    <p class="sheet-text">${escapeHtml(adminPlayer.data.name || adminPlayer.id)} · ревизия ${adminPlayer.revision}${adminPlayer.banned ? ' · заблокирован' : ''}</p>
+    <div class="admin-items"><h4>Предметы и улучшения</h4><p class="sheet-text">Изменения применятся после нажатия «Сохранить».</p>${rows}</div>
+    <div class="admin-local-actions"><button class="btn btn-primary" id="adminItemsSave">Сохранить</button><button class="btn btn-ghost" id="adminItemsReset">Отменить правки</button></div>`;
+  bindAdminPlayerPicker(box, renderItemsPanel);
+  const setCount = (id, value) => {
+    const item = SHOP.find((entry) => entry.id === id);
+    if (!item) return 0;
+    const bucket = item.permanent ? adminItemsDraft.purchases : adminItemsDraft.inventory;
+    const next = Math.max(0, Math.min(1000000, value));
+    bucket[item.id] = next;
+    return next;
+  };
+  box.onclick = (event) => {
+    const step = event.target.closest('[data-item-step]');
+    if (!step) return;
+    const id = step.dataset.itemId;
+    const item = SHOP.find((entry) => entry.id === id);
+    if (!item) return;
+    const bucket = item.permanent ? adminItemsDraft.purchases : adminItemsDraft.inventory;
+    const value = setCount(id, Number(bucket[id] || 0) + Number(step.dataset.itemStep));
+    const input = $(`[data-item-count="${id}"]`, box);
+    if (input) input.value = String(value);
+    haptic();
+  };
+  box.oninput = (event) => {
+    const input = event.target.closest('[data-item-count]');
+    if (!input) return;
+    setCount(input.dataset.itemCount, Number(input.value) || 0);
+  };
+  $('#adminItemsReset', box).onclick = () => { adminItemsDraft = null; renderItemsPanel(); };
+  $('#adminItemsSave', box).onclick = async () => {
+    const data = JSON.parse(JSON.stringify(adminPlayer.data));
+    data.inventory = data.inventory || {};
+    data.purchases = data.purchases || {};
+    SHOP.forEach((item) => {
+      const bucket = item.permanent ? adminItemsDraft.purchases : adminItemsDraft.inventory;
+      const target = Math.max(0, Math.min(1000000, Number(bucket[item.id]) || 0));
+      const current = Number((item.permanent ? data.purchases : data.inventory)[item.id] || 0);
+      if (target !== current) changeAdminItem(data, item, target - current);
+    });
+    try {
+      await adminRequest('save', adminPlayer.id, data, adminPlayer.revision);
+      await loadAdminPlayer(adminPlayer.id);
+      toast('Предметы сохранены', 'good');
+      renderItemsPanel();
+    } catch (err) {
+      toast(err.message || 'Не удалось сохранить', 'bad');
+    }
+  };
+}
+
+async function renderTasksPanel() {
+  const box = $('#tasksContent');
+  if (!box) return;
+  box.innerHTML = '<p class="sheet-text">Загрузка…</p>';
+  try {
+    await ensureAdminPlayers();
+  } catch (err) {
+    box.innerHTML = `<p class="sheet-text">Не удалось загрузить игроков: ${escapeHtml(err.message || '')}</p>`;
+    return;
+  }
+  if (!adminPlayer.data) {
+    box.innerHTML = `${adminPlayerPicker()}<p class="sheet-text">Выбери игрока — покажу его задания и поручения.</p>`;
+    bindAdminPlayerPicker(box, renderTasksPanel);
+    return;
+  }
+  const data = adminPlayer.data;
+  const ids = Array.isArray(data.daily?.tasks) ? data.daily.tasks : dailyTasksFor(data.daily?.date).map((task) => task.id);
+  const tasks = ids.map((id) => DAILY_TASK_POOL.find((task) => task.id === id)).filter(Boolean);
+  const progress = data.daily?.progress || {};
+  const done = data.daily?.done || {};
+  const taskRows = tasks.map((task) => {
+    const value = Math.min(Number(progress[task.key] || 0), task.goal);
+    return `<div class="admin-history-row"><div><b>${task.icon} ${escapeHtml(task.title)}</b><small>${escapeHtml(task.difficulty)} · ${value} / ${task.goal}${task.unit ? ' ' + task.unit : ''} · ${task.xp[0]}–${task.xp[1]} XP${done[task.id] ? ' · выполнено' : ''}</small></div><div class="admin-history-actions"><button class="btn btn-ghost" data-task-credit="${task.id}">Засчитать</button><button class="btn btn-ghost" data-task-reset="${task.id}">Сбросить</button></div></div>`;
+  }).join('');
+  const questIndex = clamp(Number(data.quest?.index) || 0, 0, QUESTS.length);
+  const questRows = QUESTS.map((quest, index) => {
+    const state_ = index < questIndex ? ' · пройдено' : index === questIndex ? ' · сейчас' : '';
+    return `<div class="admin-history-row"><div><b>${quest.icon} ${index + 1}. ${escapeHtml(quest.title)}</b><small>${escapeHtml(quest.desc)} · ${adminRewardText(quest.reward)}${state_}</small></div></div>`;
+  }).join('');
+  box.innerHTML = `${adminPlayerPicker()}
+    <p class="sheet-text">${escapeHtml(data.name || adminPlayer.id)} · ревизия ${adminPlayer.revision}</p>
+    <div class="admin-items"><h4>Задания дня</h4><p class="sheet-text">Прогресс считается по ключу задания; «Засчитать» сразу помечает его выполненным.</p>${taskRows || '<p class="sheet-text">Заданий на сегодня нет.</p>'}</div>
+    <div class="admin-items"><h4>Цепочка поручений</h4><p class="sheet-text">Пройдено ${Math.min(questIndex, QUESTS.length)} из ${QUESTS.length}.</p>${questRows}</div>
+    <div class="admin-local-actions"><button class="btn btn-ghost" id="adminQuestReset">Сбросить цепочку</button><button class="btn btn-ghost" id="adminQuestSkip">Пропустить шаг</button></div>`;
+  bindAdminPlayerPicker(box, renderTasksPanel);
+  box.onclick = (event) => {
+    const credit = event.target.closest('[data-task-credit]');
+    const reset = event.target.closest('[data-task-reset]');
+    if (!credit && !reset) return;
+    const id = (credit || reset).dataset.taskCredit || (credit || reset).dataset.taskReset;
+    const task = DAILY_TASK_POOL.find((entry) => entry.id === id);
+    if (!task) return;
+    if (credit) {
+      saveAdminPlayer((draft) => {
+        draft.daily = draft.daily || {};
+        draft.daily.progress = draft.daily.progress || {};
+        draft.daily.done = draft.daily.done || {};
+        draft.daily.progress[task.key] = Math.max(Number(draft.daily.progress[task.key]) || 0, task.goal);
+        draft.daily.done[task.id] = true;
+      }, 'Задание засчитано');
+    } else {
+      saveAdminPlayer((draft) => {
+        draft.daily = draft.daily || {};
+        draft.daily.progress = draft.daily.progress || {};
+        draft.daily.done = draft.daily.done || {};
+        draft.daily.progress[task.key] = 0;
+        delete draft.daily.done[task.id];
+      }, 'Задание сброшено');
+    }
+  };
+  $('#adminQuestReset', box).onclick = () => {
+    if (!confirm('Сбросить цепочку поручений к первому заданию?')) return;
+    saveAdminPlayer((draft) => { draft.quest = { ...(draft.quest || {}), index: 0 }; }, 'Цепочка сброшена');
+  };
+  $('#adminQuestSkip', box).onclick = () => {
+    saveAdminPlayer((draft) => {
+      const current = clamp(Number(draft.quest?.index) || 0, 0, QUESTS.length);
+      draft.quest = { ...(draft.quest || {}), index: Math.min(QUESTS.length, current + 1) };
+    }, 'Шаг пропущен');
+  };
+}
+
 // Локальная панель для проверки интерфейса без Telegram и Supabase.
 function renderLocalAdminPanel() {
   const root = $('#adminPanelContent');
@@ -4225,8 +4465,19 @@ function updateAdminTab() {
   const row = $('#adminRow');
   const localRow = $('#adminRowLocal');
   const localPreview = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  if (row) row.hidden = !(isAdmin && cloudReady);
+  const adminReady = isAdmin && cloudReady;
+  if (row) row.hidden = !adminReady;
   if (localRow) localRow.hidden = !localPreview;
+  const adminView = adminViewOn();
+  document.body.classList.toggle('admin-view', adminView);
+  const adminNav = $('#adminNav');
+  if (adminNav) adminNav.hidden = !adminView;
+  const viewToggle = $('#adminViewToggle');
+  if (viewToggle) {
+    viewToggle.hidden = !adminReady;
+    const label = viewToggle.querySelector('b');
+    if (label) label.textContent = adminView ? 'Вернуться в игру' : 'Админский вид';
+  }
   renderDiagnostics();
 }
 
@@ -4466,6 +4717,7 @@ function renderResetConfirm(el) {
 
 const MAP_TABS = new Set(['map', 'actions', 'shop', 'plaz', 'kpp', 'canteen', 'sickbay', 'staff']);
 const MORE_TABS = new Set(['more', 'achievements', 'log', 'settings', 'admin']);
+const ADMIN_TABS = new Set(['players', 'items', 'tasks']);
 
 // Каждая вкладка нижней панели запоминает свой последний открытый подраздел.
 const tabMemory = { map: 'map', hero: 'hero', inventory: 'inventory', rating: 'rating', more: 'more' };
@@ -4498,6 +4750,9 @@ function setTab(tab, { restoreScroll = false, restore = false } = {}) {
   }
   if (tab === 'admin') renderAdminPanel();
   if (tab === 'rating' || tab === 'achievements') renderStandalone(tab);
+  if (tab === 'players') renderPlayersPanel();
+  if (tab === 'items') renderItemsPanel();
+  if (tab === 'tasks') renderTasksPanel();
   $$('.panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.dataset.panel === tab);
   });
@@ -4979,7 +5234,15 @@ function bindEvents() {
   $('#tutorialBtn').addEventListener('click', () => showTutorial(true));
   $('#tutorialNext').addEventListener('click', advanceTutorial);
   const adminBtn = $('#adminBtn');
-  if (adminBtn) adminBtn.addEventListener('click', () => { if (isAdmin && cloudReady) setTab('admin'); });
+  if (adminBtn) adminBtn.addEventListener('click', () => { if (isAdmin && cloudReady) setTab(adminViewOn() ? 'players' : 'admin'); });
+  $('#adminViewToggle')?.addEventListener('click', () => {
+    const turningOn = !adminViewOn();
+    state.settings.adminView = turningOn;
+    save();
+    updateAdminTab();
+    setTab(turningOn ? 'players' : 'map');
+    toast(turningOn ? '🛡️ Админский вид включён' : '👤 Админский вид выключен', 'info');
+  });
   $('#adminLocalBtn')?.addEventListener('click', () => {
     if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) setTab('admin');
   });
@@ -5084,7 +5347,7 @@ async function boot() {
   updateAdminTab();
   tick();
   checkAchievements(true);
-  setTab('map');
+  setTab(adminViewOn() ? 'players' : 'map');
   save();
   ensureAvatarMini();
 

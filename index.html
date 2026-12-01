@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=245" />
+  <link rel="stylesheet" href="styles.css?v=246" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -339,6 +339,7 @@
       <section class="panel" data-panel="more" aria-label="Прочее">
         <div class="panel-head"><h2>Прочее</h2></div>
         <div class="card more-menu">
+          <button class="more-link" type="button" id="adminViewToggle" hidden><span>🛡️</span><b>Вернуться в игру</b><span aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="achievements"><span>🎖️</span><b>Достижения</b><span aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="log"><span>📜</span><b>События</b><span aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="settings"><span>⚙️</span><b>Настройки</b><span aria-hidden="true">→</span></button>
@@ -470,6 +471,18 @@
           <p class="settings-note" id="cloudStatus">Подключение сохранения…</p>
         </div>
       </section>
+      <section class="panel admin-panel" data-panel="players" aria-label="Игроки">
+        <div class="panel-head"><h2>Игроки</h2><p class="panel-sub">Поиск, правка и история сохранений</p></div>
+        <div class="card admin-panel-card" id="playersContent"></div>
+      </section>
+      <section class="panel admin-panel" data-panel="items" aria-label="Предметы">
+        <div class="panel-head"><h2>Предметы</h2><p class="panel-sub">Каталог и выдача выбранному игроку</p></div>
+        <div class="card admin-panel-card" id="itemsContent"></div>
+      </section>
+      <section class="panel admin-panel" data-panel="tasks" aria-label="Задания">
+        <div class="panel-head"><h2>Задания</h2><p class="panel-sub">Задания дня и цепочка поручений</p></div>
+        <div class="card admin-panel-card" id="tasksContent"></div>
+      </section>
       <section class="panel admin-panel" data-panel="admin" aria-label="Панель администратора">
         <div class="panel-top"><button class="panel-back" data-back-settings>← Настройки</button><span class="live-chip">🛡️ Администратор</span></div>
         <div class="panel-head"><h2>Панель администратора</h2></div>
@@ -487,10 +500,18 @@
       <span class="status-track"><i id="statusProgress"></i></span>
     </button>
   </div>
-  <nav class="bottom-nav" aria-label="Навигация">
+  <nav class="bottom-nav player-nav" aria-label="Навигация">
     <button class="nav-btn" data-tab="hero"><span class="nav-icon">👤</span><span>Боец</span></button>
     <button class="nav-btn" data-tab="inventory"><span class="nav-icon">🎒</span><span>Инвентарь</span></button>
     <button class="nav-btn is-active" data-tab="map"><span class="nav-icon">🗺️</span><span>Гарнизон</span></button>
+    <button class="nav-btn" data-tab="rating"><span class="nav-icon">🏆</span><span>Рейтинг</span></button>
+    <button class="nav-btn" data-tab="more"><span class="nav-icon">☰</span><span>Прочее</span></button>
+  </nav>
+
+  <nav class="bottom-nav admin-nav" id="adminNav" aria-label="Админ-навигация" hidden>
+    <button class="nav-btn" data-tab="players"><span class="nav-icon">👥</span><span>Игроки</span></button>
+    <button class="nav-btn" data-tab="items"><span class="nav-icon">🎒</span><span>Предметы</span></button>
+    <button class="nav-btn" data-tab="tasks"><span class="nav-icon">📋</span><span>Задания</span></button>
     <button class="nav-btn" data-tab="rating"><span class="nav-icon">🏆</span><span>Рейтинг</span></button>
     <button class="nav-btn" data-tab="more"><span class="nav-icon">☰</span><span>Прочее</span></button>
   </nav>
@@ -534,6 +555,6 @@
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
 
-  <script src="app.js?v=245"></script>
+  <script src="app.js?v=246"></script>
 </body>
 </html>
