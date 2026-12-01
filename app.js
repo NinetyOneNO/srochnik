@@ -108,6 +108,12 @@ const storageUserId = tg?.initData && Number.isSafeInteger(tg?.initDataUnsafe?.u
 const SAVE_KEY = storageUserId ? `${SAVE_KEY_BASE}.user.${storageUserId}` : SAVE_KEY_BASE;
 const CLOUD_META_KEY = storageUserId ? `${CLOUD_META_KEY_BASE}.user.${storageUserId}` : CLOUD_META_KEY_BASE;
 
+// Ручная подстройка отступа под кнопки Telegram. Константы объявлены здесь,
+// потому что их использует loadState() — ниже по файлу они уже не успевают.
+const TG_TOP_EXTRA_MIN = -32;
+const TG_TOP_EXTRA_MAX = 60;
+const TG_TOP_EXTRA_STEP = 4;
+
 // Старый общий ключ переносим только при подтверждённом владельце.
 if (storageUserId) {
   try {
@@ -1383,13 +1389,22 @@ function safeAvatar(value, limit = 200000) {
     : '';
 }
 
+// Ошибка чтения не должна молча превращаться в новую службу: держим копию.
+function backupSave(raw) {
+  try {
+    localStorage.setItem(`${SAVE_KEY}.recovery`, raw);
+  } catch (e) { /* в хранилище нет места */ }
+}
+
 function loadState(rawOverride) {
   const base = defaultState();
+  let raw = '';
+  try { raw = rawOverride === undefined ? localStorage.getItem(SAVE_KEY) : rawOverride; } catch (e) { return base; }
+  if (!raw) return base;
+  let saved = null;
+  try { saved = JSON.parse(raw); } catch (e) { backupSave(raw); return base; }
+  if (!saved || saved.saveVersion !== 2) return base;
   try {
-    const raw = rawOverride === undefined ? localStorage.getItem(SAVE_KEY) : rawOverride;
-    if (!raw) return base;
-    const saved = JSON.parse(raw);
-    if (saved.saveVersion !== 2) return base;
     const savedBusy = saved.busy || {};
     const knownBusy = savedBusy.id ? ACTIONS.find((a) => a.id === savedBusy.id) : null;
     const savedSide = saved.sideBusy || {};
@@ -1496,7 +1511,10 @@ function loadState(rawOverride) {
     merged.lastHpAt = Number(merged.lastHpAt) || Date.now();
     return merged;
   } catch (e) {
-    return base;
+    // Слияние упало — сохраняем исходник и держим прочитанные поля,
+    // чтобы прогресс не обнулился при следующем сохранении.
+    backupSave(raw);
+    return { ...base, ...saved, saveVersion: 2 };
   }
 }
 
@@ -4541,10 +4559,6 @@ function scheduleGameTick() {
 // запас на строку кнопок и пересчитываем отступ несколько раз после запуска.
 const TG_FULLSCREEN_BUTTONS = 48;
 const TG_DEFAULT_TOP_GAP = 12;
-// Ручная подстройка отступа: минус подтягивает панель к кнопкам Telegram.
-const TG_TOP_EXTRA_MIN = -32;
-const TG_TOP_EXTRA_MAX = 60;
-const TG_TOP_EXTRA_STEP = 4;
 
 function telegramInsets() {
   const safe = tg.safeAreaInset || {};
