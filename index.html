@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=238" />
+  <link rel="stylesheet" href="styles.css?v=239" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -388,6 +388,15 @@
               <span class="setting-copy"><b>Тема</b><small>Оформление игры</small></span>
               <div class="theme-choice" role="group" aria-label="Тема оформления"><button type="button" data-theme-choice="dark" aria-pressed="true">Тёмная</button><button type="button" data-theme-choice="light" aria-pressed="false">Светлая</button></div>
             </div>
+            <div class="setting-row" id="insetRow" hidden>
+              <span class="setting-icon">↕️</span>
+              <span class="setting-copy"><b>Отступ сверху</b><small>Если кнопки Telegram перекрывают панель</small></span>
+              <div class="inset-control" role="group" aria-label="Отступ сверху">
+                <button type="button" class="inset-step" id="insetMinus" aria-label="Уменьшить отступ">−</button>
+                <b id="insetValue">0</b>
+                <button type="button" class="inset-step" id="insetPlus" aria-label="Увеличить отступ">+</button>
+              </div>
+            </div>
             <div class="setting-row">
               <span class="setting-icon">🔊</span>
               <span class="setting-copy"><b>Звуки</b><small>Клики, награды и достижения</small></span>
@@ -521,6 +530,6 @@
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
 
-  <script src="app.js?v=238"></script>
+  <script src="app.js?v=239"></script>
 </body>
 </html>

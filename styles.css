@@ -16,6 +16,7 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, .35);
   --tg-safe-top: 0px;
   --tg-safe-bottom: 0px;
+  --tg-top-gap: 12px;
   --safe-b: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom));
   --safe-t: max(env(safe-area-inset-top, 0px), var(--tg-safe-top));
   --font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -96,14 +97,14 @@ button:focus-visible {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: calc(12px + var(--safe-t)) 14px calc(96px + var(--safe-b));
+  padding: calc(var(--tg-top-gap) + var(--safe-t)) 14px calc(96px + var(--safe-b));
 }
 
 /* ---------- top bar ---------- */
 
 .topbar {
   position: sticky;
-  top: calc(6px + var(--safe-t));
+  top: calc(var(--tg-top-gap) + var(--safe-t));
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -2209,7 +2210,7 @@ body.demob-open {
 .toasts {
   position: fixed;
   left: 50%;
-  top: calc(12px + var(--safe-t));
+  top: calc(var(--tg-top-gap) + var(--safe-t));
   bottom: auto;
   transform: translateX(-50%);
   z-index: 200;
@@ -4130,6 +4131,10 @@ body {
 
 /* Светлая тема использует те же компоненты и остаётся локальной для выбранной настройки. */
 .theme-choice { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(127, 145, 175, .1); }
+.inset-control { display: flex; align-items: center; gap: 6px; flex: none; }
+.inset-control b { min-width: 34px; font-size: 11px; font-weight: 800; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.inset-step { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 9px; background: rgba(110, 168, 255, .1); color: var(--text); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.inset-step:disabled { opacity: .4; cursor: not-allowed; }
 .theme-choice button { border: 0; border-radius: 9px; padding: 7px 9px; color: var(--muted); background: transparent; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 .theme-choice button.is-active { color: var(--text); background: rgba(110, 168, 255, .22); }
 :root[data-theme="light"] { color-scheme: light; --bg: #e9eef7; --bg-soft: #f3f6fb; --card: #fff; --card-2: #eef3fb; --line: rgba(43, 62, 91, .13); --line-strong: rgba(43, 62, 91, .24); --text: #202c40; --muted: #586a83; --gold: #9b6200; --blue: #2866b9; --lime: #2866b9; --lime-2: #2457a5; --shadow: 0 16px 40px rgba(55, 77, 111, .14); }

@@ -1348,6 +1348,7 @@ function defaultState() {
       sound: true,
       notify: false,
       theme: 'dark',
+      tgTopExtra: 0,
       tgNotify: { package: true, action: true, energy: true }
     },
     tutorialSeen: false,
@@ -1466,6 +1467,7 @@ function loadState(rawOverride) {
       settings: {
         ...base.settings,
         ...(saved.settings || {}),
+        tgTopExtra: clamp(Number(saved.settings?.tgTopExtra) || 0, 0, 60),
         tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
       },
       tutorialSeen: Boolean(saved.tutorialSeen),
@@ -2771,6 +2773,14 @@ function renderSettings() {
   if (els.notifyToggle) {
     els.notifyToggle.classList.toggle('is-on', Boolean(state.settings.notify));
     els.notifyToggle.setAttribute('aria-checked', String(Boolean(state.settings.notify)));
+  }
+  const insetRow = $('#insetRow');
+  if (insetRow) {
+    insetRow.hidden = !tg?.initData;
+    const extra = topInsetExtra();
+    if ($('#insetValue')) $('#insetValue').textContent = extra ? `+${extra}` : '0';
+    if ($('#insetMinus')) $('#insetMinus').disabled = extra <= 0;
+    if ($('#insetPlus')) $('#insetPlus').disabled = extra >= 60;
   }
   [['package', els.tgNotifyPackage], ['action', els.tgNotifyAction], ['energy', els.tgNotifyEnergy]].forEach(([kind, toggle]) => {
     if (!toggle) return;
@@ -4529,7 +4539,8 @@ function scheduleGameTick() {
 // contentSafeAreaInset должен учитывать и вырез, и панель Telegram, но часть
 // клиентов отдаёт там только вырез. Поэтому в полноэкранном режиме добавляем
 // запас на строку кнопок и пересчитываем отступ несколько раз после запуска.
-const TG_FULLSCREEN_BUTTONS = 56;
+const TG_FULLSCREEN_BUTTONS = 48;
+const TG_DEFAULT_TOP_GAP = 12;
 
 function telegramInsets() {
   const safe = tg.safeAreaInset || {};
@@ -4545,11 +4556,28 @@ function telegramInsets() {
   };
 }
 
+// Зазор сверху такой же, как между нижней панелью и текущим занятием.
+function topGapPx() {
+  const nav = document.querySelector('.bottom-nav');
+  const dock = document.querySelector('.activity-dock');
+  if (!nav || !dock) return TG_DEFAULT_TOP_GAP;
+  const navHeight = nav.getBoundingClientRect().height;
+  if (!navHeight) return TG_DEFAULT_TOP_GAP;
+  const navBottom = parseFloat(getComputedStyle(nav).bottom) || 0;
+  const dockBottom = parseFloat(getComputedStyle(dock).bottom) || 0;
+  return clamp(Math.round(dockBottom - navBottom - navHeight), 6, 20);
+}
+
+function topInsetExtra() {
+  return clamp(Number(state?.settings?.tgTopExtra) || 0, 0, 60);
+}
+
 function syncTelegramInsets() {
   if (!tg) return;
   const insets = telegramInsets();
   const root = document.documentElement;
-  root.style.setProperty('--tg-safe-top', `${insets.top}px`);
+  root.style.setProperty('--tg-top-gap', `${topGapPx()}px`);
+  root.style.setProperty('--tg-safe-top', `${insets.top + topInsetExtra()}px`);
   root.style.setProperty('--tg-safe-bottom', `${insets.bottom}px`);
 }
 
@@ -4791,6 +4819,17 @@ function bindEvents() {
   $('#tgNotifyPackage')?.addEventListener('click', () => toggleTgNotify('package'));
   $('#tgNotifyAction')?.addEventListener('click', () => toggleTgNotify('action'));
   $('#tgNotifyEnergy')?.addEventListener('click', () => toggleTgNotify('energy'));
+  [['#insetMinus', -4], ['#insetPlus', 4]].forEach(([selector, step]) => {
+    $(selector)?.addEventListener('click', () => {
+      const next = clamp(topInsetExtra() + step, 0, 60);
+      if (next === state.settings.tgTopExtra) return;
+      state.settings.tgTopExtra = next;
+      haptic();
+      syncTelegramInsets();
+      renderSettings();
+      save();
+    });
+  });
   $('#cloudSaveBtn').addEventListener('click', async () => {
     if (!cloudReady) {
       toast('☁️ Откройте игру в Telegram и проверьте соединение', 'info');
