@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=244" />
+  <link rel="stylesheet" href="styles.css?v=245" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -422,6 +422,10 @@
               <span class="setting-copy"><b>Новая служба</b><small>Удалить локальный прогресс</small></span>
               <button class="settings-action is-danger" id="settingsReset">Сбросить</button>
             </div>
+            <div class="setting-row" id="diagRow" hidden>
+              <span class="setting-icon">🩺</span>
+              <span class="setting-copy"><b>Диагностика</b><small id="diagText">—</small></span>
+            </div>
             <div class="setting-row" id="adminRow" hidden>
               <span class="setting-icon">🛡️</span>
               <span class="setting-copy"><b>Панель администратора</b><small>Редактирование игроков</small></span>
@@ -530,6 +534,6 @@
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
 
-  <script src="app.js?v=244"></script>
+  <script src="app.js?v=245"></script>
 </body>
 </html>

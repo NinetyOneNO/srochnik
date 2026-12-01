@@ -2789,6 +2789,7 @@ function renderSettingsTab() {
 
 function renderSettings() {
   renderSettingsTab();
+  renderDiagnostics();
   const theme = state.settings.theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#e9eef7' : '#0a0c12');
@@ -4226,6 +4227,22 @@ function updateAdminTab() {
   const localPreview = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   if (row) row.hidden = !(isAdmin && cloudReady);
   if (localRow) localRow.hidden = !localPreview;
+  renderDiagnostics();
+}
+
+// Короткая строка состояния: помогает понять, почему нет панели администратора.
+function renderDiagnostics() {
+  const row = $('#diagRow');
+  if (!row) return;
+  if (!tg?.initData) { row.hidden = true; return; }
+  row.hidden = false;
+  const text = $('#diagText');
+  if (!text) return;
+  const cloud = cloudReady ? 'подключено' : 'нет связи';
+  const admin = isAdmin ? 'да' : 'нет';
+  const revision = cloudRevision === null || cloudRevision === undefined ? '—' : String(cloudRevision);
+  const id = tg?.initDataUnsafe?.user?.id || '—';
+  text.textContent = `ID ${id} · облако: ${cloud} · админ: ${admin} · ревизия: ${revision}`;
 }
 
 function renderAdminPanel() {
