@@ -1396,6 +1396,26 @@ function backupSave(raw) {
   } catch (e) { /* в хранилище нет места */ }
 }
 
+// Резервная копия, которую пишут adoptCloud и initializeCloud. Если сохранение
+// однажды не загрузилось, прогресс можно вернуть отсюда.
+function readSaveBackup() {
+  try {
+    const raw = localStorage.getItem(`${SAVE_KEY}.backup`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.saveVersion === 2 ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function backupHasProgress(backup) {
+  if (!backup) return false;
+  return (Number(backup.xp) || 0) >= 50
+    || (Number(backup.money) || 0) >= 2000
+    || (Number(backup.stats?.actionsTotal) || 0) >= 5;
+}
+
 function loadState(rawOverride) {
   const base = defaultState();
   let raw = '';
@@ -4287,6 +4307,54 @@ function buyItem(id) {
   haptic('success');
 }
 
+let backupPromptShown = false;
+
+function looksFreshSave() {
+  return state.xp === 0 && (Number(state.stats?.actionsTotal) || 0) === 0 && state.money <= 500;
+}
+
+function maybeOfferBackupRestore() {
+  if (backupPromptShown || isResetting || sessionExpired || accountBanned) return false;
+  if (!looksFreshSave()) return false;
+  const backup = readSaveBackup();
+  if (!backupHasProgress(backup)) return false;
+  backupPromptShown = true;
+  openModal(renderBackupRestoreSheet);
+  return true;
+}
+
+function renderBackupRestoreSheet(el) {
+  const backup = readSaveBackup();
+  const xp = Number(backup?.xp) || 0;
+  const money = Number(backup?.money) || 0;
+  const actions = Number(backup?.stats?.actionsTotal) || 0;
+  el.innerHTML = `
+    <div class="sheet-emoji">🛟</div>
+    <h3 class="sheet-title">Нашлась резервная копия</h3>
+    <p class="sheet-text">Похоже, последнее сохранение не загрузилось. На устройстве остался прошлый прогресс: ${fmt(xp)} XP, ${rub(money)}, действий: ${fmt(actions)}. Вернуть его?</p>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close>Не надо</button>
+      <button class="btn btn-primary" id="restoreBackup">Восстановить</button>
+    </div>
+  `;
+  $('#restoreBackup', el)?.addEventListener('click', () => {
+    const saved = readSaveBackup();
+    if (!saved) { closeModal(); return; }
+    const restored = loadState(JSON.stringify(saved));
+    Object.keys(state).forEach((key) => delete state[key]);
+    Object.assign(state, restored);
+    archiveOldEvents(state.log);
+    haptic('success');
+    saveNow();
+    applyOfflineRegen();
+    renderAll();
+    renderLog();
+    if (cloudReady) { cloudPending = true; flushCloudSave(); }
+    closeModal();
+    toast('🛟 Прогресс восстановлен из резервной копии', 'good');
+  });
+}
+
 function renderResetConfirm(el) {
   el.innerHTML = `
     <div class="sheet-emoji">🔄</div>
@@ -4341,6 +4409,8 @@ function renderResetConfirm(el) {
       clearTimeout(saveTimer);
       try {
         localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(`${SAVE_KEY}.backup`);
+        localStorage.removeItem(`${SAVE_KEY}.recovery`);
       } catch (e) {
         /* ignore */
       }
@@ -4983,6 +5053,7 @@ async function boot() {
     if (document.hidden) return;
     if ($('[data-panel="hero"]')?.classList.contains('is-active')) updateHpHint();
   }, 1000);
+  if (maybeOfferBackupRestore()) return;
   if (!state.nameChosen) openModal((el) => renderProfileSheet(el, { required: true, focusName: true }));
   else if (state.tutorialSeen) maybeShowNotifySetup();
   else showTutorial();
