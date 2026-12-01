@@ -4525,6 +4525,19 @@ function scheduleGameTick() {
 
 /* ---------- boot ---------- */
 
+// Fullscreen в Telegram рисует кнопки управления поверх страницы.
+// contentSafeAreaInset учитывает и вырез, и панель Telegram, поэтому берём максимум.
+function syncTelegramInsets() {
+  if (!tg) return;
+  const safe = tg.safeAreaInset || {};
+  const content = tg.contentSafeAreaInset || {};
+  const top = Math.max(0, Number(safe.top) || 0, Number(content.top) || 0);
+  const bottom = Math.max(0, Number(safe.bottom) || 0, Number(content.bottom) || 0);
+  const root = document.documentElement;
+  root.style.setProperty('--tg-safe-top', `${top}px`);
+  root.style.setProperty('--tg-safe-bottom', `${bottom}px`);
+}
+
 function initTelegram() {
   if (!tg) return;
   try {
@@ -4532,6 +4545,10 @@ function initTelegram() {
     tg.expand();
     if (tg.setHeaderColor) tg.setHeaderColor('#0a0c12');
     if (tg.setBackgroundColor) tg.setBackgroundColor('#0a0c12');
+    syncTelegramInsets();
+    ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged'].forEach((event) => {
+      try { tg.onEvent(event, syncTelegramInsets); } catch (e) { /* старые клиенты */ }
+    });
   } catch (e) {
     /* Telegram API may be partially available */
   }

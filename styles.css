@@ -14,8 +14,10 @@
   --blue: #7cb8ff;
   --radius: 20px;
   --shadow: 0 18px 40px rgba(0, 0, 0, .35);
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
+  --tg-safe-top: 0px;
+  --tg-safe-bottom: 0px;
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom));
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--tg-safe-top));
   --font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   --emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
 }
