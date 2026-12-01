@@ -2010,11 +2010,11 @@ a.settings-action { display: inline-flex; align-items: center; text-decoration: 
 .admin-history { margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .admin-history h4 { margin: 0 0 4px; }
 .admin-history > .sheet-text { margin: 0 0 8px; }
-.admin-history-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.admin-history-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .admin-history-row > div { min-width: 0; }
 .admin-history-row b { display: block; font-size: 12px; }
 .admin-history-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
-.admin-history-row .btn { flex: none; padding: 7px 10px; font-size: 11px; }
+.admin-history-row .btn { flex: 0 0 auto; width: auto; min-width: 76px; padding: 7px 10px; font-size: 11px; }
 .admin-history-row .btn:disabled { opacity: .45; cursor: default; }
 .admin-advanced summary { cursor: pointer; }
 .admin-panel-card { padding: 16px; }
