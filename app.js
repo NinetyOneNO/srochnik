@@ -4529,7 +4529,7 @@ function scheduleGameTick() {
 // contentSafeAreaInset должен учитывать и вырез, и панель Telegram, но часть
 // клиентов отдаёт там только вырез. Поэтому в полноэкранном режиме добавляем
 // запас на строку кнопок и пересчитываем отступ несколько раз после запуска.
-const TG_FULLSCREEN_BUTTONS = 72;
+const TG_FULLSCREEN_BUTTONS = 56;
 
 function telegramInsets() {
   const safe = tg.safeAreaInset || {};
