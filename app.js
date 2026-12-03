@@ -144,7 +144,7 @@ function haptic(kind = 'light') {
     else if (kind === 'success') h.notificationOccurred('success');
     else h.impactOccurred('light');
   } catch (e) {
-    /* haptics may be unavailable */
+    /* вибрация может быть недоступна */
   }
 }
 
@@ -178,7 +178,7 @@ function playSound(kind = 'click') {
       oscillator.stop(at + 0.13);
     });
   } catch (e) {
-    /* Web Audio may be unavailable or blocked by the host */
+    /* Web Audio может быть недоступен или заблокирован хостом */
   }
 }
 
@@ -188,7 +188,7 @@ function notifyPlayer(title, body) {
   try {
     new Notification(title, { body, tag: 'srochnik-' + title });
   } catch (e) {
-    /* Notifications may be blocked inside an embedded webview */
+    /* уведомления могут быть заблокированы во встроенном webview */
   }
 }
 
@@ -1586,7 +1586,7 @@ function expireSession() {
   cloudPending = false;
   clearTimeout(cloudTimer);
   clearTimeout(saveTimer);
-  try { localStorage.setItem(SAVE_KEY + '.backup', JSON.stringify(state)); } catch { /* ignore */ }
+  try { localStorage.setItem(SAVE_KEY + '.backup', JSON.stringify(state)); } catch { /* игнорируем */ }
   const overlay = document.createElement('div');
   overlay.className = 'session-expired';
   overlay.innerHTML = '<div><h2>Вход с другого устройства</h2><p>Эта сессия завершена. Чтобы продолжить здесь, откройте игру заново — другая сессия завершится.</p><button id="sessionRestart">Открыть заново</button></div>';
@@ -1758,7 +1758,7 @@ async function initializeCloud() {
         archiveOldEvents(loaded.log);
         Object.keys(state).forEach((key) => delete state[key]);
         Object.assign(state, loaded);
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* игнорируем */ }
       }
       cloudRevision = result.revision;
       cloudPending = useLocal;
@@ -1799,7 +1799,7 @@ function saveNow() {
       scheduleCloudSave();
     }
   } catch (e) {
-    /* storage may be unavailable */
+    /* хранилище может быть недоступно */
   }
 }
 
@@ -3895,7 +3895,7 @@ function ensureAvatarMini() {
     try {
       state.avatarMini = drawAvatar(img, AVATAR_MINI_SIZE, 0.8);
       save();
-    } catch { /* ignore */ }
+    } catch { /* игнорируем */ }
   };
   img.src = state.avatar;
 }
@@ -4706,7 +4706,7 @@ function renderResetConfirm(el) {
         localStorage.removeItem(`${SAVE_KEY}.backup`);
         localStorage.removeItem(`${SAVE_KEY}.recovery`);
       } catch (e) {
-        /* ignore */
+        /* игнорируем */
       }
       window.location.reload();
     });
@@ -4992,7 +4992,7 @@ function initTelegram() {
     });
     watchTelegramInsets();
   } catch (e) {
-    /* Telegram API may be partially available */
+    /* Telegram API может быть доступен частично */
   }
 }
 
