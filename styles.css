@@ -4517,3 +4517,29 @@ body {
 @media (max-width: 430px) {
   .activity-dock .status-line { grid-template-columns: minmax(0, max-content) max-content; }
 }
+
+/* Журнал ошибок на устройстве (в настройках, строка «Диагностика»). */
+#diagRow { cursor: pointer; }
+.error-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 45vh;
+  overflow: auto;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.error-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+}
+.error-list time { font-size: 9px; color: var(--muted); }
+.error-list b { font-size: 10px; color: #ffb0a4; text-transform: uppercase; letter-spacing: .06em; }
+.error-list span { font-size: 11px; color: var(--text); }
+.error-list small { font-size: 9px; color: var(--muted); word-break: break-all; }

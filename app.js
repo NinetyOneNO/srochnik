@@ -1352,6 +1352,56 @@ function backupHasProgress(backup) {
     || (Number(backup.stats?.actionsTotal) || 0) >= 5;
 }
 
+// Ошибки клиента: держим последние 20 на устройстве, чтобы их можно было
+// посмотреть в настройках. Наружу ничего не уходит без отдельного эндпоинта.
+const ERROR_KEY = 'srochnik.errors.v1';
+
+function readClientErrors() {
+  try {
+    const list = JSON.parse(localStorage.getItem(ERROR_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function logClientError(kind, message, where) {
+  try {
+    const list = readClientErrors();
+    list.unshift({
+      t: Date.now(),
+      kind: String(kind || 'error'),
+      message: String(message || '').slice(0, 300),
+      where: String(where || '').slice(0, 200),
+      build: document.querySelector('script[src^="app.js"]')?.getAttribute('src') || ''
+    });
+    localStorage.setItem(ERROR_KEY, JSON.stringify(list.slice(0, 20)));
+  } catch (e) { /* хранилище может быть переполнено */ }
+}
+
+function clearClientErrors() {
+  try { localStorage.removeItem(ERROR_KEY); } catch (e) { /* игнорируем */ }
+}
+
+function renderErrorSheet(el) {
+  const list = readClientErrors();
+  el.innerHTML = `
+    <h3 class="sheet-title">Ошибки на устройстве</h3>
+    <p class="sheet-text">Последние ${list.length} записей. Они никуда не отправляются.</p>
+    ${list.length ? `<ul class="error-list">${list.map((item) => `
+      <li><time>${timeLabel(item.t)}</time><b>${escapeHtml(item.kind)}</b><span>${escapeHtml(item.message)}</span><small>${escapeHtml(item.where)}</small></li>`).join('')}</ul>` : '<p class="sheet-text">Пока пусто.</p>'}
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close>Закрыть</button>
+      <button class="btn btn-danger" id="clearErrorsBtn">Очистить</button>
+    </div>`;
+  $('#clearErrorsBtn', el).addEventListener('click', () => {
+    clearClientErrors();
+    closeModal();
+    renderDiagnostics();
+    toast('Журнал ошибок очищен', 'info');
+  });
+}
+
 function loadState(rawOverride) {
   const ctx = saveContext();
   const base = Rules.createDefaultState(ctx);
@@ -1458,6 +1508,105 @@ function adoptCloud(result, notify = false) {
   renderLog();
   cloudStatus('Прогресс обновлён из аккаунта Telegram');
   if (notify) toast('📱 Обнаружен вход или изменения на другом устройстве — данные обновлены', 'info');
+}
+
+/* ---------- перенос сохранения между устройствами ---------- */
+
+function exportSaveFile() {
+  const payload = {
+    app: 'srochnik',
+    saveVersion: 2,
+    exportedAt: new Date().toISOString(),
+    state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `srochnik-${todayKey()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('💾 Сохранение скачано', 'good');
+}
+
+// Файл может быть как { state }, так и самим сохранением.
+function parseSaveFile(text) {
+  const parsed = JSON.parse(text);
+  const raw = parsed && parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+  if (!raw || raw.saveVersion !== 2) throw new Error('Это не сохранение «СРОЧНИКА»');
+  return raw;
+}
+
+function importSaveFromFile(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast('Файл слишком большой', 'bad'); return; }
+  const reader = new FileReader();
+  reader.onerror = () => toast('Не удалось прочитать файл', 'bad');
+  reader.onload = () => {
+    let raw = null;
+    try {
+      raw = parseSaveFile(String(reader.result || ''));
+    } catch (error) {
+      toast(error.message || 'Файл не подошёл', 'bad');
+      return;
+    }
+    openModal((el) => renderImportConfirm(el, raw));
+  };
+  reader.readAsText(file);
+}
+
+function renderImportConfirm(el, raw) {
+  const preview = Rules.migrateState(raw, saveContext());
+  el.innerHTML = `
+    <h3 class="sheet-title">Заменить прогресс?</h3>
+    <p class="sheet-text">В файле: <b>${escapeHtml(preview.name || 'Срочник')}</b>, ранг ${RANKS[Rules.rankIndexFor(preview.xp)].title}, ${fmt(preview.xp)} XP, ${rub(preview.money)}.</p>
+    <p class="sheet-text">Текущий прогресс уйдёт в резервную копию, его можно будет вернуть через восстановление.</p>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close>Отмена</button>
+      <button class="btn btn-primary" id="confirmImport">Заменить</button>
+    </div>`;
+  $('#confirmImport', el).addEventListener('click', () => {
+    try { localStorage.setItem(SAVE_KEY + '.backup', JSON.stringify(state)); } catch (e) { /* места может не быть */ }
+    Object.keys(state).forEach((key) => delete state[key]);
+    Object.assign(state, preview);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* игнорируем */ }
+    closeModal();
+    renderAll();
+    toast('📥 Сохранение загружено', 'good');
+    window.setTimeout(() => window.location.reload(), 600);
+  });
+}
+
+async function pullCloudSave() {
+  if (!tg?.initData) {
+    toast('Облако доступно только в Telegram', 'info');
+    return;
+  }
+  try {
+    const result = await cloudRequest('load');
+    if (!result.exists) {
+      toast('В облаке пока нет сохранения', 'info');
+      return;
+    }
+    openModal((el) => {
+      el.innerHTML = `
+        <h3 class="sheet-title">Взять прогресс из облака?</h3>
+        <p class="sheet-text">Текущий прогресс будет заменён сохранением аккаунта Telegram. Копия останется на устройстве.</p>
+        <div class="sheet-actions">
+          <button class="btn btn-ghost" data-close>Отмена</button>
+          <button class="btn btn-primary" id="confirmCloudPull">Загрузить</button>
+        </div>`;
+      $('#confirmCloudPull', el).addEventListener('click', () => {
+        closeModal();
+        adoptCloud(result);
+        toast('📲 Прогресс загружен из аккаунта', 'good');
+      });
+    });
+  } catch (e) {
+    toast('Не удалось связаться с облаком', 'bad');
+  }
 }
 
 async function refreshCloud() {
@@ -2617,6 +2766,8 @@ function renderSettings() {
     if ($('#insetMinus')) $('#insetMinus').disabled = extra <= TG_TOP_EXTRA_MIN;
     if ($('#insetPlus')) $('#insetPlus').disabled = extra >= TG_TOP_EXTRA_MAX;
   }
+  const cloudPullRow = $('#cloudPullRow');
+  if (cloudPullRow) cloudPullRow.hidden = !tg?.initData;
   [['package', els.tgNotifyPackage], ['action', els.tgNotifyAction], ['energy', els.tgNotifyEnergy]].forEach(([kind, toggle]) => {
     if (!toggle) return;
     const on = tgNotifyEnabled(kind);
@@ -3377,53 +3528,35 @@ function doSideAction(id) {
 }
 
 function finishSideAction() {
-  const entry = state.sideBusy;
-  if (!entry?.id) return;
-  if (entry.until > Date.now()) return;
+  const done = Rules.completeSideAction(state, Date.now(), SIDE_ACTIONS);
+  if (!done) return;
 
-  const side = SIDE_ACTIONS.find((item) => item.id === entry.id);
-  const reward = entry.reward || null;
-  const title = entry.title || side?.title || 'Свободное дело';
-  const icon = entry.icon || side?.icon || '✅';
-  state.sideBusy = { id: null, title: '', icon: '', until: 0, startedAt: 0, reward: null };
-
-  if (!reward) {
+  state.sideBusy = done.busy;
+  if (done.clearOnly) {
     renderAll();
     save();
     return;
   }
 
+  state.money = done.bookkeeping.money;
+  state.stats = done.bookkeeping.stats;
+  if (done.moneyGain) dailyAdd('earn', done.moneyGain);
+  state.morale = done.bookkeeping.morale;
+  state.hp = done.bookkeeping.hp;
+
   const gains = [];
-  const xpGain = Number(reward.xpGain) || 0;
-  const moneyGain = Number(reward.moneyGain) || 0;
-
-  if (moneyGain) {
-    state.money += moneyGain;
-    state.stats.totalEarned = (state.stats.totalEarned || 0) + moneyGain;
-    dailyAdd('earn', moneyGain);
-    gains.push(`+${fmt(moneyGain)} ₽`);
-  }
-  if (reward.moraleGain) {
-    state.morale = clamp(state.morale + reward.moraleGain, 0, 100);
-    gains.push(`+${reward.moraleGain} 🔥`);
-  }
-  if (reward.hpGain) {
-    state.hp = clamp(state.hp + reward.hpGain, 0, state.maxHp);
-    gains.push(`+${reward.hpGain} ❤️`);
-  }
-  gains.unshift(`+${xpGain} XP`);
-
-  state.stats.actionsTotal = (state.stats.actionsTotal || 0) + 1;
-  state.stats.byAction = state.stats.byAction || {};
-  state.stats.byAction[entry.id] = (state.stats.byAction[entry.id] || 0) + 1;
+  if (done.moneyGain) gains.push(`+${fmt(done.moneyGain)} ₽`);
+  if (done.moraleGain) gains.push(`+${done.moraleGain} 🔥`);
+  if (done.hpGain) gains.push(`+${done.hpGain} ❤️`);
+  gains.unshift(`+${done.xpGain} XP`);
   dailyAdd('side', 1);
 
-  addXp(xpGain);
+  addXp(done.xpGain);
   renderActions();
   checkAchievements();
   pushLog({
-    icon,
-    text: reward.flavor || `${title}: готово.`,
+    icon: done.icon,
+    text: done.reward.flavor || `${done.title}: готово.`,
     gains,
     type: 'good'
   });
@@ -3432,7 +3565,7 @@ function finishSideAction() {
   save();
   haptic('success');
   playSound('success');
-  toast(`${icon} ${title} выполнено · ${gains.join(' · ')}`, 'good');
+  toast(`${done.icon} ${done.title} выполнено · ${gains.join(' · ')}`, 'good');
 }
 
 function doAction(id) {
@@ -4276,7 +4409,8 @@ function updateAdminTab() {
 function renderDiagnostics() {
   const row = $('#diagRow');
   if (!row) return;
-  if (!tg?.initData) { row.hidden = true; return; }
+  const errors = readClientErrors().length;
+  if (!tg?.initData && !errors) { row.hidden = true; return; }
   row.hidden = false;
   const text = $('#diagText');
   if (!text) return;
@@ -4284,7 +4418,7 @@ function renderDiagnostics() {
   const admin = isAdmin ? 'да' : 'нет';
   const revision = cloudRevision === null || cloudRevision === undefined ? '—' : String(cloudRevision);
   const id = tg?.initDataUnsafe?.user?.id || '—';
-  text.textContent = `ID ${id} · облако: ${cloud} · админ: ${admin} · ревизия: ${revision}`;
+  text.textContent = `ID ${id} · облако: ${cloud} · админ: ${admin} · ревизия: ${revision} · ошибок: ${errors}`;
 }
 
 function renderAdminPanel() {
@@ -4540,6 +4674,7 @@ function setTab(tab, { restoreScroll = false, restore = false } = {}) {
     renderStaffTab();
   }
   if (tab === 'admin') renderAdminPanel();
+  if (tab === 'settings') renderSettings();
   if (tab === 'rating' || tab === 'achievements') renderStandalone(tab);
   if (tab === 'players') renderPlayersPanel();
   if (tab === 'items') renderItemsPanel();
@@ -4744,6 +4879,7 @@ function initTelegram() {
   try {
     tg.ready();
     tg.expand();
+    try { tg.disableVerticalSwipes?.(); } catch (e) { /* старые клиенты */ }
     if (tg.setHeaderColor) tg.setHeaderColor('#0a0c12');
     if (tg.setBackgroundColor) tg.setBackgroundColor('#0a0c12');
     syncTelegramInsets();
@@ -4991,6 +5127,18 @@ function bindEvents() {
     await flushCloudSave();
     if (cloudReady && !cloudPending) toast('☁️ Сохранение синхронизировано', 'good');
   });
+  $('#exportSaveBtn')?.addEventListener('click', exportSaveFile);
+  $('#diagRow')?.addEventListener('click', () => openModal(renderErrorSheet));
+  window.addEventListener('error', (event) => logClientError('error', event.message, `${event.filename}:${event.lineno}`));
+  window.addEventListener('unhandledrejection', (event) => logClientError('promise', event.reason?.message || event.reason, 'unhandledrejection'));
+  $('#importSaveBtn')?.addEventListener('click', () => $('#importSaveInput')?.click());
+  $('#importSaveInput')?.addEventListener('change', (event) => {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    input.value = '';
+    importSaveFromFile(file);
+  });
+  $('#cloudPullBtn')?.addEventListener('click', pullCloudSave);
   $('#tutorialBtn').addEventListener('click', () => showTutorial(true));
   $('#tutorialNext').addEventListener('click', advanceTutorial);
   const adminBtn = $('#adminBtn');

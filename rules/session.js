@@ -95,6 +95,50 @@
     };
   }
 
+  // Завершённое свободное дело: те же правила, что у занятия, но без часов службы.
+  // Названия и иконки берутся из данных, деньги/дух/здоровье — из сохранённой награды.
+  function completeSideAction(state, now, sides) {
+    const entry = state.sideBusy;
+    if (!entry?.id || entry.until > now) return null;
+
+    const side = (sides || []).find((item) => item.id === entry.id);
+    const reward = entry.reward || null;
+    const title = entry.title || side?.title || 'Свободное дело';
+    const icon = entry.icon || side?.icon || '✅';
+    const cleared = { id: null, title: '', icon: '', until: 0, startedAt: 0, reward: null };
+
+    if (!reward) return { clearOnly: true, title, icon, busy: cleared };
+
+    const xpGain = Number(reward.xpGain) || 0;
+    const moneyGain = Number(reward.moneyGain) || 0;
+    const moraleGain = Number(reward.moraleGain) || 0;
+    const hpGain = Number(reward.hpGain) || 0;
+
+    const stats = { ...state.stats, byAction: { ...((state.stats && state.stats.byAction) || {}) } };
+    stats.totalEarned = (stats.totalEarned || 0) + moneyGain;
+    stats.actionsTotal = (stats.actionsTotal || 0) + 1;
+    stats.byAction[entry.id] = (stats.byAction[entry.id] || 0) + 1;
+
+    return {
+      clearOnly: false,
+      id: entry.id,
+      title,
+      icon,
+      reward,
+      xpGain,
+      moneyGain,
+      moraleGain,
+      hpGain,
+      bookkeeping: {
+        money: state.money + moneyGain,
+        morale: clamp(state.morale + moraleGain, 0, 100),
+        hp: clamp(state.hp + hpGain, 0, state.maxHp),
+        stats
+      },
+      busy: cleared
+    };
+  }
+
   // Сколько осталось до конца занятия: для док-строки и прогресса.
   function busyRemaining(busy, now) {
     if (!busy?.id) return { active: false, remaining: 0, elapsed: 0, total: 0, pct: 0 };
@@ -113,6 +157,7 @@
   global.Rules = Object.assign(global.Rules || {}, {
     regenResources,
     completeActivity,
+    completeSideAction,
     busyRemaining
   });
 })(window);

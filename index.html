@@ -6,10 +6,9 @@
   <meta name="theme-color" content="#0a0c12" />
   <title>СРОЧНИК — армейская сага</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=250" />
+  <link rel="preload" href="fonts/onest-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="fonts.css?v=250" />
+  <link rel="stylesheet" href="styles.css?v=251" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -414,6 +413,21 @@
               <button class="settings-action" id="cloudSaveBtn">Сохранить</button>
             </div>
             <div class="setting-row">
+              <span class="setting-icon">💾</span>
+              <span class="setting-copy"><b>Скачать сохранение</b><small>Файл с прогрессом — на случай переустановки</small></span>
+              <button class="settings-action" id="exportSaveBtn">Скачать</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-icon">📥</span>
+              <span class="setting-copy"><b>Загрузить сохранение</b><small>Вернуть прогресс из скачанного файла</small></span>
+              <button class="settings-action" id="importSaveBtn">Загрузить</button>
+            </div>
+            <div class="setting-row" id="cloudPullRow">
+              <span class="setting-icon">📲</span>
+              <span class="setting-copy"><b>Взять из облака</b><small>Заменить текущий прогресс сохранением аккаунта</small></span>
+              <button class="settings-action" id="cloudPullBtn">Загрузить</button>
+            </div>
+            <div class="setting-row">
               <span class="setting-icon">🧹</span>
               <span class="setting-copy"><b>Очистить старые события</b><small>Удалить локальный архив старше 24 часов, не затрагивая прогресс</small></span>
               <button class="settings-action" id="clearArchiveBtn">Очистить</button>
@@ -554,12 +568,13 @@
   </div>
 
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
+  <input type="file" id="importSaveInput" class="avatar-input" accept="application/json,.json" />
 
-  <script src="rules/core.js?v=250"></script>
-  <script src="rules/time.js?v=250"></script>
-  <script src="rules/rewards.js?v=250"></script>
-  <script src="rules/save.js?v=250"></script>
-  <script src="rules/session.js?v=250"></script>
-  <script src="app.js?v=250"></script>
+  <script src="rules/core.js?v=251"></script>
+  <script src="rules/time.js?v=251"></script>
+  <script src="rules/rewards.js?v=251"></script>
+  <script src="rules/save.js?v=251"></script>
+  <script src="rules/session.js?v=251"></script>
+  <script src="app.js?v=251"></script>
 </body>
 </html>
