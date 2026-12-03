@@ -1636,27 +1636,11 @@ function saveNow() {
 
 function applyOfflineRegen() {
   const now = Date.now();
-
-  if (state.energy >= state.maxEnergy) {
-    state.lastEnergyAt = now;
-  } else {
-    const gain = Math.floor((now - state.lastEnergyAt) / ENERGY_MS);
-    if (gain > 0) {
-      state.energy = clamp(state.energy + gain, 0, state.maxEnergy);
-      state.lastEnergyAt += gain * ENERGY_MS;
-    }
-  }
-
-  if (state.hp >= state.maxHp) {
-    state.lastHpAt = now;
-  } else {
-    const gain = Math.floor((now - state.lastHpAt) / HP_MS);
-    if (gain > 0) {
-      state.hp = clamp(state.hp + gain, 0, state.maxHp);
-      state.lastHpAt += gain * HP_MS;
-    }
-  }
-
+  const regen = Rules.regenResources(state, now);
+  state.energy = regen.energy;
+  state.hp = regen.hp;
+  state.lastEnergyAt = regen.lastEnergyAt;
+  state.lastHpAt = regen.lastHpAt;
 }
 
 /* ---------- derived values ---------- */
@@ -4610,48 +4594,32 @@ function tick() {
   const now = Date.now();
   let changed = false;
 
-  if (state.busy?.id && state.busy.until <= now) {
-    const title = state.busy.title || 'Занятие';
-    const icon = state.busy.icon || '✅';
-    const reward = state.busy.reward;
-    if (!reward) {
-      state.busy = { id: null, title: '', icon: '', until: 0 };
-      toast(`${icon} ${title} завершено`, 'good');
+  const done = Rules.completeActivity(state, now);
+  if (done) {
+    if (done.clearOnly) {
+      state.busy = done.busy;
+      toast(`${done.icon} ${done.title} завершено`, 'good');
       renderAll();
       save();
       return;
     }
-    const xpGain = Number(reward.xpGain) || 0;
-    const moneyGain = Number(reward.moneyGain) || 0;
-    const moraleGain = Number(reward.moraleGain) || 0;
-    state.money += moneyGain;
-    state.morale = clamp(state.morale + moraleGain, 0, 100);
-    if (reward.duty) state.stats.duties += 1;
-    state.stats.totalEarned += moneyGain;
-    state.stats.actionsTotal = (state.stats.actionsTotal || 0) + 1;
-    state.stats.hours = (state.stats.hours || 0) + (Number(reward.hours) || 0);
-    state.stats.byAction = state.stats.byAction || {};
-    state.stats.byAction[state.busy.id] = (state.stats.byAction[state.busy.id] || 0) + 1;
-    if (reward.duty && DUTIES[state.busy.dutyType]) {
-      const dutyKey = `duty:${state.busy.dutyType}`;
-      state.stats.byAction[dutyKey] = (state.stats.byAction[dutyKey] || 0) + 1;
-    }
+    Object.assign(state, done.bookkeeping);
     renderActions();
-    addXp(xpGain);
-    dailyAdd('hours', Number(reward.hours) || 0);
-    dailyAdd('earn', moneyGain);
+    addXp(done.xpGain);
+    dailyAdd('hours', done.hours);
+    dailyAdd('earn', done.moneyGain);
     dailyAdd('main', 1);
-    if (reward.duty) dailyAdd('duty', 1);
-    if (state.busy.id === 'call') dailyAdd('call', 1);
-    const gains = [`+${xpGain} XP`, `🕒 +${reward.hours || 0} игровых ч`];
-    if (moneyGain > 0) gains.push(`+${fmt(moneyGain)} ₽`);
-    if (moraleGain) gains.push(`${moraleGain > 0 ? '+' : ''}${moraleGain} 🔥`);
-    state.busy = { id: null, title: '', icon: '', until: 0 };
+    if (done.duty) dailyAdd('duty', 1);
+    if (done.call) dailyAdd('call', 1);
+    const gains = [`+${done.xpGain} XP`, `🕒 +${done.hours} игровых ч`];
+    if (done.moneyGain > 0) gains.push(`+${fmt(done.moneyGain)} ₽`);
+    if (done.moraleGain) gains.push(`${done.moraleGain > 0 ? '+' : ''}${done.moraleGain} 🔥`);
+    state.busy = done.busy;
     pushLog({
-      icon,
-      text: reward.flavor || `${title}: действие выполнено.`,
+      icon: done.icon,
+      text: done.reward.flavor || `${done.title}: действие выполнено.`,
       gains,
-      type: moraleGain < 0 ? 'bad' : 'good'
+      type: done.moraleGain < 0 ? 'bad' : 'good'
     });
     if (Math.random() < EVENT_CHANCE) {
       const event = triggerEvent();
@@ -4659,8 +4627,8 @@ function tick() {
     }
     checkAchievements();
     renderAll();
-    toast(`${icon} ${title} выполнено · награда получена`, 'good');
-    notifyPlayer('Занятие завершено', `${title}: можно выбрать следующее занятие.`);
+    toast(`${done.icon} ${done.title} выполнено · награда получена`, 'good');
+    notifyPlayer('Занятие завершено', `${done.title}: можно выбрать следующее занятие.`);
     playSound('success');
     changed = true;
   }
@@ -4669,27 +4637,12 @@ function tick() {
     finishSideAction();
   }
 
-  if (state.energy < state.maxEnergy) {
-    const gain = Math.floor((now - state.lastEnergyAt) / ENERGY_MS);
-    if (gain > 0) {
-      state.energy = Math.min(state.maxEnergy, state.energy + gain);
-      state.lastEnergyAt += gain * ENERGY_MS;
-      changed = true;
-    }
-  } else {
-    state.lastEnergyAt = now;
-  }
-
-  if (state.hp < state.maxHp) {
-    const gain = Math.floor((now - state.lastHpAt) / HP_MS);
-    if (gain > 0) {
-      state.hp = Math.min(state.maxHp, state.hp + gain);
-      state.lastHpAt += gain * HP_MS;
-      changed = true;
-    }
-  } else {
-    state.lastHpAt = now;
-  }
+  const regen = Rules.regenResources(state, now);
+  state.energy = regen.energy;
+  state.hp = regen.hp;
+  state.lastEnergyAt = regen.lastEnergyAt;
+  state.lastHpAt = regen.lastHpAt;
+  if (regen.energyGained || regen.hpGained) changed = true;
 
   if (changed) {
     renderHero();
