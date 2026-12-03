@@ -19,7 +19,7 @@ const ACTIVITY_BASE_SPEED = 3; // базовое ускорение заняти
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const clamp = Rules.clamp;
 const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const nf = new Intl.NumberFormat('ru-RU');
@@ -66,8 +66,7 @@ function yesterdayKey() {
 }
 
 function gameDayKeyFrom(startedAt, ts = Date.now()) {
-  const start = Number(startedAt) || ts;
-  return `g${Math.floor((ts - start) / DAY_MS)}`;
+  return Rules.gameDayKeyFrom(startedAt, ts);
 }
 
 function gameDayKey(ts = Date.now()) {
@@ -343,21 +342,12 @@ function closeTutorial() {
 
 /* ---------- game data ---------- */
 
-const RANKS = [
-  { xp: 0, title: 'F', emoji: '⚪' },
-  { xp: 300, title: 'E', emoji: '⚪' },
-  { xp: 900, title: 'D', emoji: '🟢' },
-  { xp: 1800, title: 'C', emoji: '🟢' },
-  { xp: 3000, title: 'B', emoji: '🔵' },
-  { xp: 4500, title: 'A', emoji: '🟣' },
-  { xp: 6500, title: 'S', emoji: '🟡' }
-];
-
-// Бонусы накопительные: процент сокращает время начальных занятий.
-const LEVEL_BONUSES = [0, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45];
-const ACTION_LEVELS = { help: 3, guard: 3, mentor: 4, demobAccord: 5 };
-const ACTION_HEALTH_COST = { charge: 4, drill: 5, duty: 6, help: 5, guard: 9, mentor: 3, demobAccord: 12, patrol: 4, deliverFood: 4, unload: 5, dispatch: 2 };
-const STARTER_ACTIONS = new Set(['charge', 'drill', 'call', 'duty']);
+// Ранги, бонусы и пороги живут в rules/core.js — здесь только ссылки.
+const RANKS = Rules.RANKS;
+const LEVEL_BONUSES = Rules.LEVEL_BONUSES;
+const ACTION_LEVELS = Rules.ACTION_LEVELS;
+const ACTION_HEALTH_COST = Rules.ACTION_HEALTH_COST;
+const STARTER_ACTIONS = Rules.STARTER_ACTIONS;
 // Разделы фильтра соответствуют зданиям на карте; пустые разделы не скрыты.
 const LOCATIONS = [
   { id: 'actions', title: 'Казарма', icon: '🏛️', actions: ['call', 'mentor', 'demobAccord'], duties: ['sklad'] },
@@ -630,25 +620,20 @@ function actionFor(id) {
 }
 
 function sideDurationMs(side) {
-  return (side.durationSeconds || 0) * 1000;
+  return Rules.sideDurationMs(side);
 }
 
-/* Скорость занятий: базовое ускорение + апгрейды из чипка. */
+/* Скорость занятий: чистый расчёт в rules/time.js, здесь только состояние. */
 function activitySpeedBonus() {
-  const laces = state.purchases?.laces || 0;
-  const watch = state.purchases?.watch || 0;
-  const planner = state.purchases?.planner || 0;
-  return laces * 0.10 + watch * 0.15 + planner * 0.20;
+  return Rules.activitySpeedBonus(state.purchases);
 }
 
 function activitySpeed() {
-  return ACTIVITY_BASE_SPEED * (1 + activitySpeedBonus());
+  return Rules.activitySpeed(activitySpeedBonus());
 }
 
 function activityDurationMs(action) {
-  const bonus = STARTER_ACTIONS.has(action.id) ? LEVEL_BONUSES[rankIndexFor(state.xp)] : 0;
-  const ms = (action.baseMinutes ? action.baseMinutes * 60000 / (1 + activitySpeedBonus()) : action.hours * HOUR_MS / activitySpeed()) * (1 - bonus);
-  return Math.max(60 * 1000, Math.round(ms));
+  return Rules.activityDurationMs(action, { xp: state.xp, purchases: state.purchases });
 }
 
 const SHOP = [
@@ -1831,44 +1816,23 @@ function applyOfflineRegen() {
 /* ---------- derived values ---------- */
 
 function daysServed() {
-  return Math.max(0, Math.floor((Date.now() - state.startedAt) / DAY_MS));
+  return Rules.daysServed(state.startedAt, Date.now());
 }
 
 function rankIndexFor(xp) {
-  let idx = 0;
-  for (let i = 0; i < RANKS.length; i++) {
-    if (xp >= RANKS[i].xp) idx = i;
-  }
-  return idx;
+  return Rules.rankIndexFor(xp);
 }
 
 function rankProgress() {
-  const idx = rankIndexFor(state.xp);
-  const rank = RANKS[idx];
-  const next = RANKS[idx + 1] || null;
-  const capped = false;
-  const into = state.xp - rank.xp;
-  const span = next ? next.xp - rank.xp : 1;
-
-  return {
-    idx,
-    rank,
-    next,
-    into,
-    span,
-    capped,
-    pct: next && !capped ? clamp((into / span) * 100, 0, 100) : 100
-  };
+  return Rules.rankProgressFor(state.xp);
 }
 
 function rewardMultiplier() {
-  const hpMod = state.hp < 25 ? 0.6 : 1;
-  const moraleMod = 0.85 + (clamp(state.morale, 0, 100) / 100) * 0.3;
-  return hpMod * moraleMod;
+  return Rules.rewardMultiplier(state.morale, state.hp);
 }
 
 function daysUntilDemob() {
-  return Math.max(0, SERVICE_DAYS - daysServed());
+  return Rules.daysUntilDemob(state.startedAt, Date.now());
 }
 
 function busyAction() {
@@ -3687,10 +3651,7 @@ function doAction(id) {
     state.hp -= healthCost;
   }
 
-  const mult = rewardMultiplier();
-  const xpGain = Math.max(1, Math.round(rand(action.xp[0], action.xp[1]) * mult));
-  const moneyGain = Math.round(rand(action.money[0], action.money[1]) * mult);
-  const moraleGain = action.morale || 0;
+  const { xpGain, moneyGain, moraleGain } = Rules.rollReward(action, { morale: state.morale, hp: state.hp });
   if (base.cooldownHours) state.cooldowns[id] = now + base.cooldownHours * HOUR_MS;
 
   const durationMs = activityDurationMs(action);
