@@ -10,7 +10,11 @@ alter table srochnik_private.admins enable row level security;
 alter table srochnik_private.bans enable row level security;
 alter table srochnik_private.admin_audit enable row level security;
 revoke all on srochnik_private.admins, srochnik_private.bans, srochnik_private.admin_audit from public, anon, authenticated;
-insert into srochnik_private.admins (telegram_id) values ('1706627257') on conflict do nothing;
+-- Telegram ID администратора в репозиторий не попадает. Выдавай доступ вручную
+-- в SQL Editor и сверяй список:
+--   insert into srochnik_private.admins (telegram_id) values ('<telegram_id>')
+--   on conflict do nothing;
+--   select telegram_id from srochnik_private.admins;
 
 create or replace function public.srochnik_session_save(
   p_telegram_id text, p_session_id uuid, p_mode text,
