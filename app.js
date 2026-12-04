@@ -907,14 +907,33 @@ const DAILY_TASK_POOL = [
   { id: 'hours3', icon: '🕒', title: 'Отслужить 3 игровых часа', key: 'hours', goal: 3, unit: 'ч', difficulty: 'Среднее', xp: [20, 30] },
   { id: 'earn100', icon: '💰', title: 'Заработать 100 ₽', key: 'earn', goal: 100, unit: '₽', difficulty: 'Среднее', xp: [20, 30] },
   { id: 'main3', icon: '📋', title: 'Выполнить 3 основных занятия', key: 'main', goal: 3, difficulty: 'Среднее', xp: [20, 30] },
+  // Задания прежнего набора: снова в ротации, награда фиксированная.
+  { id: 'hours5', icon: '🕔', title: 'Отслужить 5 игровых часов', key: 'hours', goal: 5, unit: 'ч', difficulty: 'Среднее', reward: { xp: 25 } },
+  { id: 'earn150', icon: '💵', title: 'Заработать 150 ₽', key: 'earn', goal: 150, unit: '₽', difficulty: 'Среднее', reward: { xp: 25 } },
   { id: 'hours6', icon: '🕰️', title: 'Отслужить 6 игровых часов', key: 'hours', goal: 6, unit: 'ч', difficulty: 'Сложное', xp: [35, 50] },
   { id: 'earn250', icon: '💵', title: 'Заработать 250 ₽', key: 'earn', goal: 250, unit: '₽', difficulty: 'Сложное', xp: [35, 50] },
-  { id: 'duty2', icon: '🧹', title: 'Выполнить 2 наряда', key: 'duty', goal: 2, difficulty: 'Сложное', xp: [35, 50] }
+  { id: 'duty2', icon: '🧹', title: 'Выполнить 2 наряда', key: 'duty', goal: 2, difficulty: 'Сложное', xp: [35, 50] },
+  // Дембельские задания: появляются только на ранге S и заменяют сложные.
+  { id: 'hours9', icon: '🕘', title: 'Отслужить 9 игровых часов', key: 'hours', goal: 9, unit: 'ч', difficulty: 'Сложное', xp: [60, 80], minRank: 6 },
+  { id: 'earn500', icon: '💸', title: 'Заработать 500 ₽', key: 'earn', goal: 500, unit: '₽', difficulty: 'Сложное', xp: [60, 80], minRank: 6 },
+  { id: 'duty3', icon: '🧹', title: 'Выполнить 3 наряда', key: 'duty', goal: 3, difficulty: 'Сложное', xp: [60, 80], minRank: 6 }
 ];
 
-function dailyTasksFor(date) {
+const DAILY_TIERS = ['Лёгкое', 'Среднее', 'Сложное'];
+
+// Набор дня: по одному заданию каждой сложности, выбор зависит от даты.
+// На ранге S сложное задание заменяется дембельским вариантом.
+function dailyTasksFor(date, rankIdx = 0) {
   const day = Math.max(0, Number(String(date).replace(/^g/, '')) || 0);
-  return [0, 1, 2].map((tier) => DAILY_TASK_POOL[tier * 3 + (Math.floor(day / (3 ** tier)) % 3)]);
+  return DAILY_TIERS.map((tier) => {
+    let pool = DAILY_TASK_POOL.filter((task) => task.difficulty === tier && (task.minRank || 0) <= rankIdx);
+    if (tier === 'Сложное') {
+      const elite = pool.filter((task) => (task.minRank || 0) > 0);
+      if (elite.length) pool = elite;
+    }
+    if (!pool.length) return null;
+    return pool[hashString(`${day}:${tier}`) % pool.length];
+  }).filter(Boolean);
 }
 
 function currentDailyTasks() {
@@ -2311,7 +2330,7 @@ function checkDailyReset(notify = true) {
   if (state.daily.date !== today) {
     state.daily = {
       date: today,
-      tasks: dailyTasksFor(today).map((task) => task.id),
+      tasks: dailyTasksFor(today, rankIndexFor(state.xp)).map((task) => task.id),
       progress: { hours: 0, earn: 0, call: 0, side: 0, main: 0, duty: 0 },
       done: {}
     };
