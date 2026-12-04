@@ -2060,12 +2060,14 @@ let renderedAvatar = null;
 function renderAvatar(force = false) {
   if (!force && renderedAvatar === state.avatar) return;
   renderedAvatar = state.avatar;
-  const markup = state.avatar
-    ? `<img src="${state.avatar}" alt="" draggable="false" />`
+  // В разметку попадает только проверенный data:image — даже если сейв правили руками.
+  const source = safeAvatar(state.avatar);
+  const markup = source
+    ? `<img src="${source}" alt="" draggable="false" />`
     : '🪖';
   if (els.avatarMedia) els.avatarMedia.innerHTML = markup;
   if (els.topAvatar) els.topAvatar.innerHTML = markup;
-  els.avatarBtn?.classList.toggle('has-photo', Boolean(state.avatar));
+  els.avatarBtn?.classList.toggle('has-photo', Boolean(source));
 }
 
 function renderHero() {
@@ -2233,7 +2235,9 @@ function useInventoryItem(id) {
   if (state.energy >= state.maxEnergy) state.lastEnergyAt = Date.now();
   if (state.hp >= state.maxHp) state.lastHpAt = Date.now();
   state.inventory[id] -= 1;
-  item.apply(); renderAll(); save();
+  item.apply();
+  checkAchievements();
+  renderAll(); save();
   toast(`${item.icon} ${item.name} использован`, 'good');
 }
 
