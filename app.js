@@ -1706,7 +1706,12 @@ async function cloudRequest(mode, data, revision) {
   if (result.banned) { showBanned(); throw new Error('banned'); }
   if (result.session_expired) { expireSession(); throw new Error('session expired'); }
   if (response.status === 409) return { conflict: true };
-  if (!response.ok) throw new Error('cloud request failed');
+  if (!response.ok) {
+    // Сервер может отклонить сохранение: слишком большой прирост опыта или денег.
+    const error = new Error(result && result.reason ? `cloud:${result.reason}` : 'cloud request failed');
+    error.reason = result && result.reason ? String(result.reason) : '';
+    throw error;
+  }
   return result;
 }
 
@@ -1792,8 +1797,16 @@ async function flushCloudSave() {
       setCloudMeta({ user: String(tg.initDataUnsafe?.user?.id || ''), revision: cloudRevision, dirty: cloudPending });
       cloudStatus('Прогресс сохранён в аккаунте Telegram');
     }
-  } catch {
+  } catch (error) {
     if (sessionExpired || accountBanned) return;
+    if (error && error.reason) {
+      // Сервер отклонил прогресс как невозможный: не зацикливаем отправку.
+      cloudPending = false;
+      cloudReady = false;
+      cloudStatus('Сервер отклонил сохранение: прогресс выглядит невозможным. Проверь время на устройстве и перезагрузи игру.');
+      toast('⚠️ Облако отклонило сохранение', 'bad');
+      return;
+    }
     cloudPending = true;
     setCloudMeta({ ...cloudMeta(), dirty: true });
     cloudStatus('Не удалось сохранить в облаке. Прогресс на устройстве; перезапустите игру для сверки.');
