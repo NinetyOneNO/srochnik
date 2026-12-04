@@ -55,6 +55,7 @@
         notify: false,
         theme: 'dark',
         adminView: true,
+        mapView: 'circle',
         tgTopExtra: 0,
         tgNotify: { package: true, action: true, energy: true }
       },
@@ -179,6 +180,7 @@
         ...(saved.settings || {}),
         tgTopExtra: clamp(Number(saved.settings?.tgTopExtra) || 0, ctx.topExtraMin, ctx.topExtraMax),
         adminView: saved.settings?.adminView !== false,
+        mapView: ['grid', 'circle', 'list'].includes(saved.settings?.mapView) ? saved.settings.mapView : 'circle',
         tgNotify: { ...base.settings.tgNotify, ...(saved.settings?.tgNotify || {}) }
       },
       tutorialSeen: Boolean(saved.tutorialSeen),

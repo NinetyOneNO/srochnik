@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0c12" />
-  <link rel="manifest" href="manifest.json?v=255" />
+  <link rel="manifest" href="manifest.json?v=256" />
   <title>СРОЧНИК — армейская сага</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preload" href="fonts/onest-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="fonts.css?v=255" />
-  <link rel="stylesheet" href="styles.css?v=255" />
+  <link rel="stylesheet" href="fonts.css?v=256" />
+  <link rel="stylesheet" href="styles.css?v=256" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -38,6 +38,11 @@
       <!-- ================= КАРТА ЧАСТИ ================= -->
       <section class="panel map-panel is-active" data-panel="map" aria-label="Расположение части">
         <div class="map-head">
+          <div class="view-switch" role="tablist" aria-label="Вид гарнизона">
+            <button type="button" data-map-view="grid" role="tab" aria-selected="false">Сетка</button>
+            <button type="button" data-map-view="circle" role="tab" aria-selected="true">Круг</button>
+            <button type="button" data-map-view="list" role="tab" aria-selected="false">Список</button>
+          </div>
           <div class="map-controls"><button class="map-help" id="mapTutorialBtn" aria-label="Как играть">?</button></div>
         </div>
 
@@ -95,6 +100,9 @@
             <span class="map-node-pill"><b>Штаб</b><small id="mapStatusStaff"></small></span>
           </button>
         </div>
+
+        <div class="garrison-grid" id="mapGrid" hidden></div>
+        <div class="garrison-list" id="mapList" hidden></div>
 
         <p class="map-hint"><span class="map-hint-dot" aria-hidden="true"></span> Нажми на здание, чтобы войти</p>
       </section>
@@ -593,12 +601,12 @@
     <button type="button" id="updateReload">Обновить</button>
   </div>
 
-  <script src="rules/core.js?v=255"></script>
-  <script src="rules/time.js?v=255"></script>
-  <script src="rules/rewards.js?v=255"></script>
-  <script src="rules/save.js?v=255"></script>
-  <script src="rules/session.js?v=255"></script>
-  <script src="app.js?v=255"></script>
-  <script src="boot.js?v=255"></script>
+  <script src="rules/core.js?v=256"></script>
+  <script src="rules/time.js?v=256"></script>
+  <script src="rules/rewards.js?v=256"></script>
+  <script src="rules/save.js?v=256"></script>
+  <script src="rules/session.js?v=256"></script>
+  <script src="app.js?v=256"></script>
+  <script src="boot.js?v=256"></script>
 </body>
 </html>
