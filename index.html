@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0c12" />
+  <link rel="manifest" href="manifest.json?v=253" />
   <title>СРОЧНИК — армейская сага</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preload" href="fonts/onest-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="fonts.css?v=252" />
-  <link rel="stylesheet" href="styles.css?v=252" />
+  <link rel="stylesheet" href="fonts.css?v=253" />
+  <link rel="stylesheet" href="styles.css?v=253" />
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -53,36 +54,43 @@
           </svg>
 
           <button class="map-node map-node-center" data-building="actions" aria-label="Войти в казарму">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🏛️</span>
               <span class="map-node-pill"><b>Казарма</b><small id="mapCentralNote"></small></span>
           </button>
 
           <button class="map-node map-node-plaz" data-building="plaz" aria-label="Плац">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🚩</span>
             <span class="map-node-pill"><b>Плац</b><small id="mapStatusPlaz"></small></span>
           </button>
 
           <button class="map-node map-node-kpp" data-building="kpp" aria-label="КПП">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🛂</span>
             <span class="map-node-pill"><b>КПП</b><small id="mapStatusKpp"></small></span>
           </button>
 
           <button class="map-node map-node-canteen" data-building="canteen" aria-label="Столовая">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🍲</span>
             <span class="map-node-pill"><b>Столовая</b><small id="mapStatusCanteen"></small></span>
           </button>
 
           <button class="map-node map-node-shop" data-building="shop" aria-label="Чипок">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🛒</span>
             <span class="map-node-pill"><b>Чипок</b><small id="mapStatusShop"></small></span>
           </button>
 
           <button class="map-node map-node-sickbay" data-building="sickbay" aria-label="Санчасть">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🏥</span>
             <span class="map-node-pill"><b>Санчасть</b><small id="mapStatusSickbay"></small></span>
           </button>
 
           <button class="map-node map-node-staff" data-building="staff" aria-label="Штаб">
+            <span class="map-badge" hidden aria-hidden="true"></span>
             <span class="map-node-tile" aria-hidden="true">🗂️</span>
             <span class="map-node-pill"><b>Штаб</b><small id="mapStatusStaff"></small></span>
           </button>
@@ -339,6 +347,7 @@
         <div class="panel-head"><h2>Прочее</h2></div>
         <div class="card more-menu">
           <button class="more-link" type="button" id="adminViewToggle" hidden><span>🛡️</span><b>Вернуться в игру</b><span aria-hidden="true">→</span></button>
+          <button class="more-link" type="button" data-more="album"><span>📖</span><b>Дембельский альбом</b><span id="albumMeta" aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="achievements"><span>🎖️</span><b>Достижения</b><span aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="log"><span>📜</span><b>События</b><span aria-hidden="true">→</span></button>
           <button class="more-link" type="button" data-more="settings"><span>⚙️</span><b>Настройки</b><span aria-hidden="true">→</span></button>
@@ -348,6 +357,15 @@
       <section class="panel" data-panel="achievements" aria-label="Достижения">
         <div class="panel-top"><button class="panel-back" data-back-more>← Прочее</button></div>
         <article class="card"><div id="achievementsContent"></div></article>
+      </section>
+
+      <!-- ================= ДЕМБЕЛЬСКИЙ АЛЬБОМ ================= -->
+      <section class="panel" data-panel="album" aria-label="Дембельский альбом">
+        <div class="panel-top">
+          <button class="panel-back" data-back-more>← Прочее</button>
+          <span class="live-chip"><i></i> личная история</span>
+        </div>
+        <article class="card album-card"><div id="albumContent"></div></article>
       </section>
 
       <!-- ================= СОБЫТИЯ ================= -->
@@ -570,11 +588,17 @@
   <input type="file" id="avatarInput" class="avatar-input" accept="image/*" />
   <input type="file" id="importSaveInput" class="avatar-input" accept="application/json,.json" />
 
-  <script src="rules/core.js?v=252"></script>
-  <script src="rules/time.js?v=252"></script>
-  <script src="rules/rewards.js?v=252"></script>
-  <script src="rules/save.js?v=252"></script>
-  <script src="rules/session.js?v=252"></script>
-  <script src="app.js?v=252"></script>
+  <div class="update-bar" id="updateBar" hidden>
+    <span>Вышло обновление игры</span>
+    <button type="button" id="updateReload">Обновить</button>
+  </div>
+
+  <script src="rules/core.js?v=253"></script>
+  <script src="rules/time.js?v=253"></script>
+  <script src="rules/rewards.js?v=253"></script>
+  <script src="rules/save.js?v=253"></script>
+  <script src="rules/session.js?v=253"></script>
+  <script src="app.js?v=253"></script>
+  <script src="boot.js?v=253"></script>
 </body>
 </html>

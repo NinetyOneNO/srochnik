@@ -34,7 +34,7 @@
       busy: { id: null, title: '', icon: '', until: 0, startedAt: 0, totalMs: 0 },
       sideBusy: { id: null, title: '', icon: '', until: 0, startedAt: 0, reward: null },
       purchases: { boots: 0, pillow: 0, kettle: 0, locker: 0, laces: 0, watch: 0, planner: 0 },
-      duty: { date: dayKey, type: 'kitchen' },
+      duty: { date: dayKey, type: 'kitchen', picked: false },
       package: { date: dayKey, sentAt: 0, readyAt: 0, claimed: false },
       leaveAt: 0,
       sickbay: { date: dayKey, used: false },
@@ -43,6 +43,7 @@
       loginRewards: { lastClaimDate: '', count: 0 },
       inventory: {},
       quest: { index: 0 },
+      season: { key: '', xp: 0 },
       daily: {
         date: dayKey,
         tasks: ctx.dailyTasks.slice(),
@@ -145,7 +146,8 @@
       },
       duty: {
         date: saved.duty?.date || base.duty.date,
-        type: duties[saved.duty?.type] ? saved.duty.type : base.duty.type
+        type: duties[saved.duty?.type] ? saved.duty.type : base.duty.type,
+        picked: Boolean(saved.duty?.picked)
       },
       package: {
         date: saved.package?.date || base.package.date,
@@ -165,6 +167,10 @@
       },
       loginRewards: { ...base.loginRewards, ...(saved.loginRewards || {}) },
       inventory: { ...base.inventory, ...(saved.inventory || {}) },
+      season: {
+        key: saved.season?.key || '',
+        xp: Math.max(0, Number(saved.season?.xp) || 0)
+      },
       quest: {
         index: clamp(Number(saved.quest?.index) || 0, 0, questCount)
       },

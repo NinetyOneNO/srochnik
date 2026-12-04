@@ -9,6 +9,12 @@
   const HP_MS = 216000;               // +1 здоровье каждые 3:36
   const SERVICE_DAYS = 365;
   const ACTIVITY_BASE_SPEED = 3;      // базовое ускорение занятий
+  const SEASON_MS = 7 * DAY_MS;       // недельный сезон рейтинга
+
+  // Ключ сезона: недели считаются от начала эпохи, без часовых поясов.
+  function seasonKey(ts) {
+    return `s${Math.floor(ts / SEASON_MS)}`;
+  }
 
   // Ключ игрового дня: g0, g1, ... от момента старта службы.
   function gameDayKeyFrom(startedAt, ts) {
@@ -58,6 +64,8 @@
     HP_MS,
     SERVICE_DAYS,
     ACTIVITY_BASE_SPEED,
+    SEASON_MS,
+    seasonKey,
     gameDayKeyFrom,
     daysServed,
     daysUntilDemob,

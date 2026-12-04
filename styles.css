@@ -4543,3 +4543,110 @@ body {
 .error-list b { font-size: 10px; color: #ffb0a4; text-transform: uppercase; letter-spacing: .06em; }
 .error-list span { font-size: 11px; color: var(--text); }
 .error-list small { font-size: 9px; color: var(--muted); word-break: break-all; }
+
+/* Бейджи на карте: подсказывают, куда стоит зайти. */
+.map-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 3;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  line-height: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 194, 75, .55);
+  background: rgba(29, 24, 14, .96);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45), 0 0 12px rgba(255, 194, 75, .25);
+}
+.map-node-center .map-badge { top: 2px; right: 2px; }
+
+/* Дембельский альбом */
+.album-head {
+  display: flex; align-items: center; gap: 12px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.album-face {
+  width: 52px; height: 52px; flex: none; display: grid; place-items: center;
+  font-size: 26px; border-radius: 15px;
+  border: 1px solid rgba(255, 194, 75, .3); background: rgba(255, 194, 75, .1);
+}
+.album-id { display: flex; flex-direction: column; gap: 2px; }
+.album-id b { font-size: 15px; }
+.album-id .rank-text { font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.album-id small { font-size: 9.5px; color: var(--muted); }
+.album-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.album-grid div { padding: 8px 6px; border-radius: 10px; background: rgba(255, 255, 255, .04); text-align: center; }
+.album-grid b { display: block; font-size: 14px; }
+.album-grid span { font-size: 8.5px; color: var(--muted); }
+.album-title {
+  margin: 14px 0 8px; font-size: 11px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+}
+.album-ranks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.album-rank {
+  display: flex; gap: 10px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .06); background: rgba(255, 255, 255, .025); opacity: .55;
+}
+.album-rank.is-reached { opacity: 1; border-color: rgba(255, 194, 75, .25); background: rgba(255, 194, 75, .06); }
+.album-mark {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center;
+  font-size: 14px; border-radius: 8px; background: rgba(255, 255, 255, .05);
+}
+.album-copy b { display: block; font-size: 10.5px; }
+.album-copy span { display: block; margin-top: 2px; font-size: 9px; color: var(--muted); line-height: 1.35; }
+.album-note { margin-top: 12px; font-size: 9px; color: var(--muted); }
+
+/* Рейтинг: вкладки «Топ игроков» и «Сезон» */
+.lb-tabs {
+  display: flex; gap: 4px; padding: 4px; margin-bottom: 10px;
+  border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03);
+}
+.lb-tabs button {
+  flex: 1; padding: 7px 10px; border: 0; border-radius: 9px;
+  font: 700 10px var(--font); color: var(--muted); background: transparent; cursor: pointer;
+}
+.lb-tabs button.is-active { color: #ffdd9a; background: rgba(255, 194, 75, .14); }
+.lb-season {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px;
+  border: 1px solid rgba(255, 194, 75, .25);
+  background: linear-gradient(150deg, rgba(255, 194, 75, .12), rgba(255, 255, 255, .02));
+}
+.lb-season-label { font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lb-season-value { font-family: var(--display); font-size: 26px; color: #ffe6a6; }
+.lb-season-note { font-size: 9.5px; color: var(--muted); line-height: 1.4; }
+
+/* Подсказка об обновлении. */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 194, 75, .45);
+  background: rgba(29, 24, 14, .96);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .55), 0 0 20px rgba(255, 194, 75, .16);
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffe6a6;
+  white-space: nowrap;
+}
+.update-bar button {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffd67a, #ffc24b);
+  color: #241a05;
+  font: 800 10px var(--font);
+  cursor: pointer;
+}
+.update-bar button:active { transform: scale(.97); }

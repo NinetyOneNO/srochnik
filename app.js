@@ -348,6 +348,17 @@ const LEVEL_BONUSES = Rules.LEVEL_BONUSES;
 const ACTION_LEVELS = Rules.ACTION_LEVELS;
 const ACTION_HEALTH_COST = Rules.ACTION_HEALTH_COST;
 const STARTER_ACTIONS = Rules.STARTER_ACTIONS;
+
+// Короткая сцена на повышение: попадает в лист уровня и в дембельский альбом.
+const RANK_STORY = [
+  { title: 'F', icon: '🪖', text: 'Стрижка, форма, койка. Старшина сказал: «Привыкай».' },
+  { title: 'E', icon: '🥾', text: 'Первые берцы разношены. Уже не путаешь плац со столовой.' },
+  { title: 'D', icon: '📋', text: 'Доверили список личного состава. Ответственность — вещь тяжёлая.' },
+  { title: 'C', icon: '🫡', text: 'Командир роты запомнил твоё имя. Это дороже нашивки.' },
+  { title: 'B', icon: '🎖️', text: 'Теперь к тебе идут за советом. Дед смотрит с уважением.' },
+  { title: 'A', icon: '🏅', text: 'Полгода службы за спиной. Рота знает: на тебя можно положиться.' },
+  { title: 'S', icon: '😎', text: 'Дембель близко. Осталось собрать альбом и не потерять берцы.' }
+];
 // Разделы фильтра соответствуют зданиям на карте; пустые разделы не скрыты.
 const LOCATIONS = [
   { id: 'actions', title: 'Казарма', icon: '🏛️', actions: ['call', 'mentor', 'demobAccord'], duties: ['sklad'] },
@@ -688,6 +699,18 @@ const SHOP = [
     blocked: () => state.hp >= state.maxHp,
     apply: () => {
       state.hp = Math.min(state.maxHp, state.hp + 15);
+    }
+  },
+  {
+    id: 'homeParcel',
+    icon: '📮',
+    name: 'Посылка домой',
+    desc: '+6 к боевому духу · маме приятно',
+    price: 200,
+    instant: true,
+    apply: () => {
+      state.morale = clamp(state.morale + 6, 0, 100);
+      state.stats.parcelsHome = (state.stats.parcelsHome || 0) + 1;
     }
   },
   {
@@ -1373,10 +1396,31 @@ function logClientError(kind, message, where) {
       kind: String(kind || 'error'),
       message: String(message || '').slice(0, 300),
       where: String(where || '').slice(0, 200),
-      build: document.querySelector('script[src^="app.js"]')?.getAttribute('src') || ''
+      build: document.querySelector('script[src^="app.js"]')?.getAttribute('src') || '',
+      sent: false
     });
     localStorage.setItem(ERROR_KEY, JSON.stringify(list.slice(0, 20)));
   } catch (e) { /* хранилище может быть переполнено */ }
+  window.setTimeout(flushClientErrors, 2000);
+}
+
+// Отправляем до пяти неотправленных ошибок в облако, когда есть Telegram и связь.
+let errorsFlushing = false;
+async function flushClientErrors() {
+  if (errorsFlushing || !tg?.initData || !cloudReady) return;
+  const pending = readClientErrors().filter((item) => !item.sent).slice(0, 5);
+  if (!pending.length) return;
+  errorsFlushing = true;
+  try {
+    const result = await cloudRequest('error', pending);
+    if (result && typeof result.stored === 'number') {
+      const keys = new Set(pending.map((item) => `${item.t}|${item.message}`));
+      const next = readClientErrors()
+        .map((item) => (keys.has(`${item.t}|${item.message}`) ? { ...item, sent: true } : item));
+      localStorage.setItem(ERROR_KEY, JSON.stringify(next.slice(0, 20)));
+    }
+  } catch (e) { /* повторим при следующем запуске */ }
+  finally { errorsFlushing = false; }
 }
 
 function clearClientErrors() {
@@ -1456,6 +1500,9 @@ let isAdmin = false;
 let accountBanned = false;
 let cloudLeaderboard = null;
 let leaderboardLoading = false;
+let cloudSeason = null;
+let seasonLoading = false;
+let seasonError = false;
 let leaderboardError = false;
 const cloudSessionId = crypto.randomUUID();
 let sessionExpired = false;
@@ -1669,6 +1716,32 @@ async function refreshLeaderboard(force = false) {
   return false;
 }
 
+async function refreshSeason(force = false) {
+  if (!tg?.initData || !cloudReady || seasonLoading) return false;
+  const host = $('#ratingContent') || $('#staffTabContent');
+  if (!host) return false;
+  if (seasonError && !force) return false;
+  seasonLoading = true;
+  seasonError = false;
+  renderLeaderboard(host);
+  try {
+    const result = await cloudRequest('season');
+    if (result && Array.isArray(result.players)) {
+      cloudSeason = result;
+      seasonLoading = false;
+      renderLeaderboard(host);
+      return true;
+    }
+    seasonError = true;
+  } catch {
+    seasonError = true;
+  } finally {
+    seasonLoading = false;
+  }
+  renderLeaderboard(host);
+  return false;
+}
+
 function setCloudMeta(meta) {
   try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify(meta)); } catch { /* local storage unavailable */ }
 }
@@ -1750,6 +1823,7 @@ async function initializeCloud() {
     updateAdminTab();
     setCloudMeta({ user, revision: cloudRevision, dirty: cloudPending });
     cloudStatus('Аккаунт Telegram подключён');
+    flushClientErrors();
     if (Number(result.weekly_reward) > 0) toast(`🏆 Награда рейтинга: +${fmt(result.weekly_reward)} ₽`, 'good');
   } catch {
     if (sessionExpired || accountBanned) return;
@@ -2187,7 +2261,9 @@ function checkDailyTasks() {
 function assignDailyDuty() {
   const current = state.duty?.type;
   const type = DUTIES[current] ? current : 'kitchen';
-  state.duty = { date: gameDayKey(), type };
+  state.duty = { date: gameDayKey(), type, picked: false };
+  // Новый день — снова можно выбрать любой наряд.
+  if (document.getElementById('plazGrid')) renderActions();
 }
 
 function updateStreak() {
@@ -2717,6 +2793,7 @@ function renderAll() {
   renderStatusLine();
   renderMoney();
   renderSettings();
+  renderAlbumMeta();
 }
 
 let settingsTab = 'general';
@@ -2840,6 +2917,27 @@ function renderMap() {
       : 'свободен · выбери занятие';
   }
   if (els.mapCentral) els.mapCentral.classList.toggle('is-busy', Boolean(busy));
+
+  // Бейджи подсказывают, где игрока что-то ждёт.
+  const badge = (building, text) => {
+    const node = document.querySelector(`.map-node[data-building="${building}"] .map-badge`);
+    if (!node) return;
+    node.textContent = text || '';
+    node.hidden = !text;
+  };
+  const quest = currentQuest();
+  badge('kpp', packageState() === 'ready' ? '📦' : '');
+  badge('sickbay', state.hp < state.maxHp && !state.sickbay.used ? '❤️' : '');
+  badge('staff', quest && quest.check() ? '🎖️' : '');
+  const affordable = SHOP.some((item) => {
+    if (!item.permanent) return false;
+    const owned = state.purchases[item.id] || 0;
+    const limit = item.max || 1;
+    return owned < limit && state.money >= item.price;
+  });
+  badge('shop', affordable ? '💰' : '');
+  badge('canteen', state.energy < state.maxEnergy * 0.35 ? '🍲' : '');
+  badge('plaz', '');
 
   if (els.mapStatusShop) els.mapStatusShop.textContent = '';
 
@@ -3032,6 +3130,60 @@ function checkAchievements(silent = false) {
   renderHero();
 }
 
+/* ---------- дембельский альбом ---------- */
+
+function renderAlbumMeta() {
+  const meta = $('#albumMeta');
+  if (!meta) return;
+  const days = daysServed();
+  meta.textContent = days > 0 ? `${days} ${plural(days, 'день', 'дня', 'дней')}` : '→';
+}
+
+function renderAlbum() {
+  const root = $('#albumContent');
+  if (!root) return;
+
+  const days = daysServed();
+  const progress = rankProgress();
+  const unlocked = Object.keys(state.achievements || {}).length;
+  const parcels = Number(state.stats.parcelsHome) || 0;
+
+  const rows = RANKS.map((rank, index) => {
+    const story = RANK_STORY[index] || { icon: rank.emoji, text: '' };
+    const reached = state.xp >= rank.xp;
+    return `
+      <li class="album-rank ${reached ? 'is-reached' : ''}">
+        <span class="album-mark" aria-hidden="true">${reached ? story.icon : '🔒'}</span>
+        <div class="album-copy">
+          <b>${rank.title}${reached ? '' : ` · с ${fmt(rank.xp)} XP`}</b>
+          <span>${reached ? escapeHtml(story.text) : 'Ещё не дошёл'}</span>
+        </div>
+      </li>`;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="album-head">
+      <span class="album-face" aria-hidden="true">🪖</span>
+      <div class="album-id">
+        <b>${escapeHtml(state.name)}</b>
+        <span class="rank-text" data-rank="${progress.rank.title}">${progress.rank.title}</span>
+        <small>${fmt(state.xp)} XP · ${days} ${plural(days, 'день', 'дня', 'дней')} службы</small>
+      </div>
+    </div>
+    <div class="album-grid">
+      <div><b>${fmt(state.stats.actionsTotal || 0)}</b><span>занятий</span></div>
+      <div><b>${fmt(state.stats.duties || 0)}</b><span>нарядов</span></div>
+      <div><b>${fmt(parcels)}</b><span>посылок домой</span></div>
+      <div><b>${unlocked}/${ACHIEVEMENTS.length}</b><span>достижений</span></div>
+    </div>
+    <h3 class="album-title">Путь службы</h3>
+    <ul class="album-ranks">${rows}</ul>
+    <p class="album-note">Альбом собирается сам: записи добавляются с ростом уровня и службы.</p>
+  `;
+}
+
+let ratingTab = 'all';
+
 function renderLeaderboard(el) {
   const entries = leaderboardEntries();
   const cloud = Boolean(cloudLeaderboard);
@@ -3067,6 +3219,44 @@ function renderLeaderboard(el) {
 
   const canRefresh = Boolean(tg?.initData && cloudReady);
 
+  const season = ensureSeason();
+  const daysLeft = Math.max(1, Math.ceil((Rules.SEASON_MS - (Date.now() % Rules.SEASON_MS)) / 86400000));
+  const seasonEntries = cloudSeason && Array.isArray(cloudSeason.players) ? cloudSeason.players : null;
+  const seasonRows = seasonEntries ? seasonEntries.map((entry, index) => {
+    const place = entry.place || index + 1;
+    const medal = place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : place;
+    return `
+      <li class="lb-row ${entry.isMe ? 'is-me' : ''}">
+        <span class="lb-place">${medal}</span>
+        <span class="lb-avatar" aria-hidden="true">🎖️</span>
+        <span class="lb-info">
+          <b>${escapeHtml(entry.name || 'Срочник')}${entry.isMe ? ' · это ты' : ''}</b>
+          <span>за неделю</span>
+        </span>
+        <span class="lb-xp">${fmt(entry.xp)} XP</span>
+      </li>`;
+  }).join('') : '';
+  const tabs = `
+    <div class="lb-tabs" role="tablist" aria-label="Вид рейтинга">
+      <button type="button" role="tab" data-rating-tab="all" class="${ratingTab === 'all' ? 'is-active' : ''}" aria-selected="${ratingTab === 'all'}">Топ игроков</button>
+      <button type="button" role="tab" data-rating-tab="season" class="${ratingTab === 'season' ? 'is-active' : ''}" aria-selected="${ratingTab === 'season'}">Сезон</button>
+    </div>`;
+
+  const seasonBlock = `
+    <div class="lb-season">
+      <span class="lb-season-label">Твой опыт за сезон</span>
+      <b class="lb-season-value">+${fmt(season.xp)} XP</b>
+      <p class="lb-season-note">Сезон длится неделю. До нового сезона — ${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}.</p>
+    </div>
+    ${seasonEntries
+      ? `<ul class="lb-list">${seasonRows || '<li class="lb-empty">За эту неделю ещё никто не набрал опыт</li>'}</ul>`
+      : `<p class="lb-note">${seasonLoading
+        ? 'Загружаем сезонную таблицу…'
+        : seasonError
+          ? 'Сезонная таблица недоступна. Показан только твой результат.'
+          : 'Сезонная таблица появится, когда сервер начнёт считать опыт за неделю. Пока здесь только твой результат.'}</p>`}
+  `;
+
   el.innerHTML = `
     <div class="sheet-handle"></div>
     <div class="sheet-head">
@@ -3079,11 +3269,22 @@ function renderLeaderboard(el) {
         <button class="icon-btn" data-close aria-label="Закрыть">✕</button>
       </div>
     </div>
-    <p class="lb-note">Еженедельные награды: 🥇 100 ₽ · 🥈 70 ₽ · 🥉 50 ₽. Участвуют игроки с актуальной серией входов от 7 дней. Итоги — в понедельник в 00:00 UTC; награда зачисляется при следующем входе.</p>
-    <ul class="lb-list">${rows || '<li class="lb-empty">Пока в рейтинге никого нет</li>'}</ul>
-    <p class="lb-note">${note}</p>
+    ${tabs}
+    ${ratingTab === 'season' ? seasonBlock : `
+      <p class="lb-note">Еженедельные награды: 🥇 100 ₽ · 🥈 70 ₽ · 🥉 50 ₽. Участвуют игроки с актуальной серией входов от 7 дней. Итоги — в понедельник в 00:00 UTC; награда зачисляется при следующем входе.</p>
+      <ul class="lb-list">${rows || '<li class="lb-empty">Пока в рейтинге никого нет</li>'}</ul>
+      <p class="lb-note">${note}</p>
+    `}
     <button class="btn btn-ghost" data-close>Закрыть</button>
   `;
+
+  el.querySelectorAll('[data-rating-tab]').forEach((button) => {
+    button.addEventListener('click', () => {
+      ratingTab = button.dataset.ratingTab;
+      renderLeaderboard(el);
+      if (ratingTab === 'season' && tg?.initData && cloudReady && !cloudSeason) refreshSeason();
+    });
+  });
 
   const refreshBtn = $('#lbRefresh', el);
   if (refreshBtn) {
@@ -3349,8 +3550,11 @@ function renderActions() {
   const grids = { plaz: els.plazGrid, kpp: els.kppGrid, canteen: els.canteenGrid, shop: els.shopGrid, sickbay: els.sickbayGrid, staff: els.staffGrid };
   Object.entries(grids).forEach(([id, grid]) => {
     const location = LOCATIONS.find((entry) => entry.id === id);
-    const dutyKey = location.duties[0] || null;
-    fillActionGrid(grid, ACTIONS.filter((action) => location.actions.includes(action.id) || (action.id === 'duty' && location.duties.length > 0)), dutyKey);
+    // Наряд есть только там, где он по уставу; пока не выбран — показываем варианты.
+    const hasDuty = location.duties.length > 0;
+    const decided = state.duty?.picked && state.duty?.date === gameDayKey();
+    const dutyHere = hasDuty && (!decided || location.duties[0] === dutyType());
+    fillActionGrid(grid, ACTIONS.filter((action) => location.actions.includes(action.id) || (action.id === 'duty' && dutyHere)), dutyHere ? location.duties[0] : null);
   });
 
   updateActionStates();
@@ -3419,11 +3623,19 @@ function applyRankPromotion(from, to) {
   haptic('success');
 }
 
+// Недельный сезон: ключ считается в rules/time.js, здесь только состояние.
+function ensureSeason(now = Date.now()) {
+  const key = Rules.seasonKey(now);
+  if (!state.season || state.season.key !== key) state.season = { key, xp: 0 };
+  return state.season;
+}
+
 function addXp(amount) {
   if (!amount) return;
 
   const before = rankIndexFor(state.xp, state.contract);
   state.xp = Math.max(0, state.xp + amount);
+  if (amount > 0) ensureSeason().xp += amount;
   const after = rankIndexFor(state.xp, state.contract);
 
   if (after <= before) return;
@@ -3675,10 +3887,13 @@ function closeModal() {
 }
 
 function renderLevelSheet(el, rank, gained) {
+  const index = RANKS.findIndex((entry) => entry.title === rank.title);
+  const story = RANK_STORY[index] || null;
   el.innerHTML = `
     <div class="sheet-emoji">${rank.emoji}</div>
     <h3 class="sheet-title">Новый уровень!</h3>
     <p class="sheet-text">Теперь твой уровень — <b class="rank-text" data-rank="${rank.title}">${rank.title}</b>.</p>
+    ${story ? `<blockquote class="quote album-quote">${escapeHtml(story.text)}</blockquote>` : ''}
     <div class="sheet-rewards">
       <span class="reward-pill">+${gained * 10} ⚡ к максимуму</span>
       <span class="reward-pill">+${gained * 5} ❤️ к максимуму</span>
@@ -4498,9 +4713,9 @@ function buyItem(id) {
   }
 
   state.money -= item.price;
-  state.purchases[id] = bought + 1;
+  if (!item.instant) state.purchases[id] = bought + 1;
   state.stats.buys = (state.stats.buys || 0) + 1;
-  if (item.temporary) {
+  if (item.temporary && !item.instant) {
     // Расходники можно купить заранее и использовать позже из инвентаря.
     state.inventory[id] = (state.inventory[id] || 0) + 1;
   } else {
@@ -4641,7 +4856,7 @@ function renderResetConfirm(el) {
 /* ---------- tabs ---------- */
 
 const MAP_TABS = new Set(['map', 'actions', 'shop', 'plaz', 'kpp', 'canteen', 'sickbay', 'staff']);
-const MORE_TABS = new Set(['more', 'achievements', 'log', 'settings', 'admin']);
+const MORE_TABS = new Set(['more', 'album', 'achievements', 'log', 'settings', 'admin']);
 const ADMIN_TABS = new Set(['players', 'items', 'tasks']);
 
 // Каждая вкладка нижней панели запоминает свой последний открытый подраздел.
@@ -4675,6 +4890,7 @@ function setTab(tab, { restoreScroll = false, restore = false } = {}) {
   }
   if (tab === 'admin') renderAdminPanel();
   if (tab === 'settings') renderSettings();
+  if (tab === 'album') renderAlbum();
   if (tab === 'rating' || tab === 'achievements') renderStandalone(tab);
   if (tab === 'players') renderPlayersPanel();
   if (tab === 'items') renderItemsPanel();
@@ -4987,8 +5203,20 @@ function bindEvents() {
       }
       const card = e.target.closest('[data-action]');
       if (!card) return;
-      if (card.dataset.dutyType) state.duty = { date: gameDayKey(), type: card.dataset.dutyType };
-      doAction(card.dataset.action);
+      const actionId = card.dataset.action;
+      if (card.dataset.dutyType) {
+        const type = card.dataset.dutyType;
+        const fresh = state.duty?.date !== gameDayKey() || !state.duty?.picked;
+        if (fresh) {
+          state.duty = { date: gameDayKey(), type, picked: true };
+          renderActions();
+        } else if (state.duty?.type !== type) {
+          const assigned = DUTIES[dutyType()];
+          toast(`Сегодня наряд: ${assigned ? assigned.title.toLowerCase() : 'другой'}`, 'info');
+          return;
+        }
+      }
+      doAction(actionId);
     });
   }
 
