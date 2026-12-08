@@ -129,6 +129,41 @@ end $$;
 revoke all on function public.srochnik_save(text, text, jsonb, bigint) from public, anon, authenticated;
 grant execute on function public.srochnik_save(text, text, jsonb, bigint) to service_role;
 
+-- Профиль игрока: отсутствующее поле contract не должно ронять сохранение
+-- (раньше NULL в NOT NULL-колонке отклонял запись целиком).
+create or replace function srochnik_private.sync_player()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, srochnik_private as $$
+declare
+  v_name text;
+  v_xp bigint;
+  v_contract boolean;
+  v_actions bigint;
+  v_started_ms numeric;
+  v_days integer;
+begin
+  v_name := left(coalesce(nullif(btrim(new.data->>'name'), ''), 'Срочник'), 24);
+  v_xp := least(1000000, case when new.data->>'xp' ~ '^[0-9]{1,12}$' then (new.data->>'xp')::bigint else 0 end);
+  v_contract := coalesce(new.data->>'contract', 'false') = 'true';
+  v_actions := least(1000000, case when new.data->'stats'->>'actionsTotal' ~ '^[0-9]{1,12}$' then (new.data->'stats'->>'actionsTotal')::bigint else 0 end);
+  v_started_ms := case when new.data->>'startedAt' ~ '^[0-9]{1,16}$' then (new.data->>'startedAt')::numeric else null end;
+  v_days := case when v_started_ms is null then 0 else
+    greatest(0, least(3650, floor((extract(epoch from now()) - v_started_ms / 1000) / 43200)::integer))
+  end;
+
+  insert into srochnik_private.players (telegram_id, name, xp, contract, service_days, actions_total, updated_at)
+  values (new.telegram_id, v_name, v_xp, v_contract, v_days, v_actions, now())
+  on conflict (telegram_id) do update set
+    name = excluded.name,
+    xp = excluded.xp,
+    contract = excluded.contract,
+    service_days = excluded.service_days,
+    actions_total = excluded.actions_total,
+    updated_at = now();
+  return new;
+end $$;
+revoke all on function srochnik_private.sync_player() from public, anon, authenticated;
+
 notify pgrst, 'reload schema';
 
 commit;
