@@ -3,7 +3,8 @@
    старый кэш удаляется целиком. Навигация — сеть в приоритете, ассеты — кэш. */
 const build = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `srochnik-${build}`;
-const SHELL = ['./', './index.html', './fonts.css',
+const SHELL = ['./', './index.html', './fonts.css', './ui/dom.js', './data/game.js',
+  './rules/core.js', './rules/time.js', './rules/rewards.js', './rules/save.js', './rules/session.js',
   './styles/01-base.css', './styles/02-hero.css', './styles/03-actions.css',
   './styles/04-modals.css', './styles/05-staff.css', './styles/06-feedback.css',
   './styles/07-responsive.css', './styles/08-theme.css', './styles/09-panels.css',
