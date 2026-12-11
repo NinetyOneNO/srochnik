@@ -1,0 +1,443 @@
+/* Адаптив и бытовые экраны */
+/* ---------- responsive ---------- */
+
+@media (min-width: 520px) {
+  .hero-card {
+    padding: 20px;
+  }
+
+  .hero-id h1 {
+    font-size: 23px;
+  }
+}
+
+@media (min-width: 720px) {
+  .app {
+    padding: calc(18px + var(--safe-t)) 24px calc(40px + var(--safe-b));
+  }
+
+  .topbar {
+    margin-bottom: 18px;
+    padding: 10px 14px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+    grid-template-areas:
+      "hero actions"
+      "hero shop"
+      "hero log";
+    gap: 16px;
+    align-items: start;
+  }
+
+  .hero-panel { grid-area: hero; }
+  .actions-panel { grid-area: actions; }
+  .shop-panel { grid-area: shop; }
+  .log-panel { grid-area: log; }
+
+  .panel {
+    display: flex;
+    animation: none;
+  }
+
+  .bottom-nav {
+    display: none;
+  }
+
+  .log-card {
+    max-height: calc(100dvh - 168px);
+  }
+
+  .log {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .toasts {
+    top: 18px;
+    bottom: auto;
+  }
+
+  .modal {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet {
+    padding: 20px 22px 20px;
+    border-bottom: 1px solid rgba(183, 227, 74, .2);
+    border-radius: 26px;
+    max-height: 84dvh;
+    transform: translateY(12px) scale(.98);
+  }
+
+  .modal.is-open .sheet {
+    transform: translateY(0) scale(1);
+  }
+
+  .sheet-handle {
+    display: none;
+  }
+}
+
+@media (min-width: 1120px) {
+  .layout {
+    grid-template-columns: 318px minmax(0, 1fr) 336px;
+    grid-template-areas:
+      "hero actions log"
+      "hero shop log";
+    gap: 18px;
+  }
+
+  .log-panel {
+    position: sticky;
+    top: 104px;
+  }
+
+  .log-card {
+    max-height: calc(100dvh - 128px);
+  }
+
+  .hero-id h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 380px) {
+  .action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-desc {
+    max-width: 150px;
+  }
+
+  .quote {
+    font-size: 10px;
+  }
+
+  .rank-mini {
+    max-width: 40vw;
+  }
+
+  .energy-inline {
+    min-width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- byt / quests / naryad ---------- */
+
+.care-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.care-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .032);
+}
+
+.care-item.is-disabled {
+  opacity: .58;
+}
+
+.care-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-family: var(--emoji);
+  border-radius: 11px;
+  border: 1px solid rgba(183, 227, 74, .15);
+  background: rgba(183, 227, 74, .08);
+}
+
+.care-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.care-main b {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.care-main span {
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.care-btn {
+  flex: none;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(183, 227, 74, .3);
+  background: rgba(183, 227, 74, .12);
+  color: #d9f0a0;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, transform .15s ease;
+}
+
+.care-btn:hover {
+  background: rgba(183, 227, 74, .2);
+}
+
+.care-btn:active {
+  transform: scale(.96);
+}
+
+.care-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.quest-intro {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.quest-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quest-current {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .032);
+}
+
+.quest-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-family: var(--emoji);
+  border-radius: 12px;
+  border: 1px solid rgba(245, 201, 92, .22);
+  background: rgba(245, 201, 92, .09);
+}
+
+.quest-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quest-main b {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.quest-main span {
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.quest-reward {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--lime);
+}
+
+.quest-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed rgba(183, 227, 74, .25);
+  background: rgba(183, 227, 74, .05);
+}
+
+.quest-done span {
+  font-size: 26px;
+}
+
+.quest-done b {
+  font-size: 12px;
+}
+
+.quest-done small {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.quest-body .btn {
+  padding: 10px 14px;
+  font-size: 11.5px;
+}
+
+.quest-body .btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.duty-picker {
+  margin: 12px 0;
+  padding: 11px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .025);
+}
+
+.duty-assigned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.duty-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.duty-value {
+  font-size: 13px;
+  font-weight: 800;
+  color: #dce8c9;
+}
+
+.duty-note {
+  width: 100%;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.duty-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.duty-option {
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.duty-option:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.duty-option.is-active {
+  border-color: rgba(183, 227, 74, .42);
+  background: rgba(183, 227, 74, .14);
+  color: #d9f0a0;
+}
+
+.action-chips .chip-hours {
+  color: #a9c8ff;
+  background: rgba(124, 184, 255, .08);
+  border-color: rgba(124, 184, 255, .16);
+}
+
+.shop-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 2px 2px;
+  border-bottom: 1px dashed rgba(255, 255, 255, .07);
+}
+
+.shop-section:first-child {
+  margin-top: 0;
+}
+
+.shop-section span {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #b9c9a0;
+}
+
+.shop-section small {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.session-expired { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 24px; background: rgba(5, 7, 3, .96); }
+.session-expired > div { max-width: 420px; padding: 28px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--card); text-align: center; }
+.session-expired p { margin: 14px 0 20px; color: var(--muted); line-height: 1.5; }
+.session-expired button { padding: 12px 20px; border: 0; border-radius: 10px; background: var(--lime); color: #141a0c; font-weight: 800; cursor: pointer; }
+
+@media (min-width: 720px) {
+  .app { max-width: 900px; padding-bottom: calc(110px + var(--safe-b)); }
+  .layout { display: flex; max-width: 760px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.is-active { display: flex; }
+  .bottom-nav { display: grid; max-width: 600px; }
+  .log-panel { position: static; }
+  .log-card { max-height: none; }
+  .hero-panel, .actions-panel, .shop-panel, .log-panel, .settings-panel { width: 100%; }
+}
+
+.action-card.is-period-locked .action-status {
+  color: #e6d3a1;
+}

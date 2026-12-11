@@ -1,0 +1,437 @@
+/* Боец и карточки дня */
+/* ---------- hero ---------- */
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border: 1px solid rgba(183, 227, 74, .18);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(183, 227, 74, .15), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(245, 201, 92, .08), transparent 60%),
+    linear-gradient(160deg, #1c2415, #151a10 62%);
+  box-shadow: var(--shadow);
+}
+
+.hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70px 50px at 14% 22%, rgba(120, 160, 60, .16), transparent 70%),
+    radial-gradient(90px 60px at 82% 78%, rgba(80, 110, 40, .2), transparent 70%);
+}
+
+.hero-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.avatar {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 31px;
+  font-family: var(--emoji);
+  color: var(--text);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #2c3a1f, #1a2114);
+  border: 1px solid rgba(183, 227, 74, .34);
+  box-shadow: inset 0 0 20px rgba(183, 227, 74, .08), 0 8px 20px rgba(0, 0, 0, .3);
+  cursor: pointer;
+  transition: border-color .2s ease, transform .15s ease, box-shadow .2s ease;
+}
+
+.avatar:hover {
+  border-color: rgba(183, 227, 74, .62);
+  box-shadow: inset 0 0 20px rgba(183, 227, 74, .12), 0 10px 24px rgba(0, 0, 0, .34);
+}
+
+.avatar:active {
+  transform: scale(.96);
+}
+
+.avatar-media {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 19px;
+}
+
+.avatar-media img,
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 23px;
+  border: 1px dashed rgba(183, 227, 74, .22);
+}
+
+.avatar-star {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #2a2408;
+  background: linear-gradient(140deg, #ffe08a, var(--gold));
+  border-radius: 50%;
+  border: 2px solid #171d11;
+}
+
+.hero-id {
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero-id h1 {
+  margin: 2px 0 6px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(245, 201, 92, .13);
+  border: 1px solid rgba(245, 201, 92, .34);
+  color: #f7d987;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lvl-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.stat-block {
+  margin-top: 18px;
+}
+
+.row-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.row-label b {
+  color: var(--text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+
+.bar.tiny {
+  height: 5px;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  transition: width .5s cubic-bezier(.4, .9, .2, 1);
+}
+
+.fill.xp {
+  background: linear-gradient(90deg, #a7d33e, #e6d55c);
+  box-shadow: 0 0 12px rgba(183, 227, 74, .4);
+}
+
+.fill.hp {
+  background: linear-gradient(90deg, #ef7a6a, #ff9d7a);
+}
+
+.fill.energy {
+  background: linear-gradient(90deg, #b7e34a, #f5c95c);
+}
+
+.fill.morale {
+  background: linear-gradient(90deg, #68a8ff, #9ed0ff);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.micro {
+  margin-top: 5px;
+  font-size: 9.5px;
+  color: var(--muted);
+  opacity: .8;
+}
+
+.micro.is-alert {
+  color: #ff9d8f;
+  opacity: 1;
+  font-weight: 700;
+}
+
+.hero-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(255, 255, 255, .08);
+}
+
+.meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.meta-cell span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.meta-cell b {
+  font-size: 13px;
+  font-weight: 800;
+  color: #dce8c9;
+}
+
+.quote {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-left: 2px solid rgba(183, 227, 74, .45);
+  border-radius: 0 10px 10px 0;
+  background: rgba(183, 227, 74, .05);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #b9c5a6;
+  font-style: italic;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .15s ease, filter .2s ease, background .2s ease;
+}
+
+.btn:active {
+  transform: scale(.98);
+}
+
+/* ---------- cards / daily ---------- */
+
+.card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(30, 38, 23, .92), rgba(22, 27, 17, .94));
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-head h2 {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+
+.card-note {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.daily-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.daily-check {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, .03);
+  color: #141a0c;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.daily.is-done .daily-check {
+  background: linear-gradient(140deg, #c3ea5c, #8fc32b);
+  border-color: transparent;
+}
+
+.daily-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.daily-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.daily-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d9e3c9;
+  line-height: 1.3;
+}
+
+.daily.is-done .daily-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.daily-reward {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.daily-progress {
+  margin-top: 4px;
+  font-size: 9px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily .bar > i {
+  background: linear-gradient(90deg, #8fc32b, #c3ea5c);
+}
+
+.daily.is-done .bar > i {
+  background: linear-gradient(90deg, #8fc32b, #c3ea5c);
+}
+
+.hero-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.hint-text {
+  font-size: 9.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.link-btn {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a9bd8a;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(169, 189, 138, .35);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--lime);
+}

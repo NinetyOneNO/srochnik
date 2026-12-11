@@ -1,0 +1,93 @@
+/* Тосты и анимации */
+/* ---------- toasts ---------- */
+
+.toasts {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--tg-top-gap) + var(--safe-t));
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: calc(100% - 28px);
+  max-width: 420px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: rgba(30, 38, 22, .97);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .42);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  animation: toastIn .25s ease both;
+}
+
+.toast-good {
+  border-color: rgba(183, 227, 74, .34);
+  color: #dcf2ab;
+}
+
+.toast-bad {
+  border-color: rgba(240, 122, 106, .4);
+  color: #ffb0a4;
+}
+
+.toast-info {
+  color: #d6e2c5;
+}
+
+.toast.out {
+  animation: toastOut .25s ease forwards;
+}
+
+/* ---------- animations ---------- */
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes logIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(6px) scale(.98); }
+}
+
+@keyframes achPop {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes badgePop {
+  from { opacity: 0; transform: scale(.6) rotate(-6deg); }
+  60% { transform: scale(1.07) rotate(2deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes confettiFall {
+  from { transform: translateY(-40px) rotate(0deg); }
+  to { transform: translateY(110vh) rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(183, 227, 74, .45); }
+  70% { box-shadow: 0 0 0 6px rgba(183, 227, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(183, 227, 74, 0); }
+}
