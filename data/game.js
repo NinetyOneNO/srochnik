@@ -253,7 +253,7 @@ const SIDE_ACTIONS = [
     desc: 'Подтянуть знания перед проверкой',
     energy: 12,
     xp: [14, 20],
-    durationSeconds: 5,
+    durationSeconds: 0,
     flavor: ['Устав прочитан до середины. Уже что-то.', 'Пара страниц — и на душе по-уставному спокойно.']
   },
   {
@@ -264,7 +264,7 @@ const SIDE_ACTIONS = [
     energy: 12,
     xp: [3, 5],
     money: [24, 36],
-    durationSeconds: 5,
+    durationSeconds: 0,
     flavor: ['Прапорщик расплатился без напоминаний. Чудо.', 'Работа мелкая, зато деньги настоящие.']
   },
   {
@@ -275,7 +275,7 @@ const SIDE_ACTIONS = [
     energy: 5,
     xp: [3, 5],
     morale: 8,
-    durationSeconds: 5,
+    durationSeconds: 0,
     flavor: ['Рота подпевала — даже старшина.', 'Гитара нашлась, струны тоже. Настроение вверх.']
   }
 ];

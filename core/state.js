@@ -622,7 +622,8 @@ function sideBusyAction() {
     id: state.sideBusy.id,
     title: state.sideBusy.title || 'Свободное дело',
     icon: state.sideBusy.icon || '⏳',
-    until: state.sideBusy.until
+    until: state.sideBusy.until,
+    totalMs: state.sideBusy.totalMs || 0
   };
 }
 

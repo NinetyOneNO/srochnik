@@ -75,6 +75,7 @@ function fmtDuration(ms) {
 }
 
 function fmtSideDuration(ms) {
+  if (!ms) return 'сразу';
   const seconds = Math.max(1, Math.ceil(ms / 1000));
   return seconds < 60 ? `${seconds} сек` : fmtDuration(ms);
 }

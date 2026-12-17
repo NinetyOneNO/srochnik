@@ -20,6 +20,8 @@ const DAY_MS = 12 * HOUR_MS; // игровой день длится 12 реал
 const PACKAGE_DELAY_MS = 2 * HOUR_MS;
 const LEAVE_COOLDOWN_MS = 7 * DAY_MS;
 const ACTIVITY_BASE_SPEED = 3; // базовое ускорение занятий в 3 раза
+// Свободные дела выполняются сразу; это только откат кнопки от спама.
+const SIDE_COOLDOWN_MS = 1000;
 
 /* Помощники DOM и форматирования — в ui/dom.js. */
 

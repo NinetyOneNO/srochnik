@@ -87,7 +87,7 @@ function updateSideActionStates() {
       const status = $('.action-status', root);
       const line = $('.cd-line', root);
       if (running) {
-        const total = sideDurationMs(side);
+        const total = sideActive.totalMs || sideDurationMs(side) || 1;
         const remain = Math.max(0, sideActive.until - now);
         status.textContent = `⏱ ${fmtClock(remain)}`;
         line.style.width = `${clamp((1 - remain / total) * 100, 0, 100)}%`;
@@ -288,7 +288,8 @@ function doSideAction(id) {
 
   const activeSide = sideBusyAction();
   if (activeSide) {
-    toast(`⏳ Сначала закончите: ${activeSide.title.toLowerCase()}`, 'info');
+    const cooling = !state.sideBusy?.reward;
+    toast(cooling ? '⏳ Секунду — кнопка остывает' : `⏳ Сначала закончите: ${activeSide.title.toLowerCase()}`, 'info');
     haptic('error');
     return;
   }
@@ -303,13 +304,13 @@ function doSideAction(id) {
   if (side.energy && state.energy >= state.maxEnergy) state.lastEnergyAt = now;
   state.energy -= side.energy;
 
-  const durationMs = sideDurationMs(side);
+  // Награда выдаётся сразу: ставим уже готовое дело и тут же его закрываем.
   state.sideBusy = {
     id,
     title: side.title,
     icon: side.icon,
     startedAt: now,
-    until: now + durationMs,
+    until: now,
     reward: {
       xpGain: rand(side.xp[0], side.xp[1]),
       moneyGain: side.money ? rand(side.money[0], side.money[1]) : 0,
@@ -318,11 +319,26 @@ function doSideAction(id) {
       flavor: pick(side.flavor)
     }
   };
+  finishSideAction();
+
+  // Короткий откат, чтобы нельзя было зажать кнопку.
+  state.sideBusy = {
+    id,
+    title: side.title,
+    icon: side.icon,
+    startedAt: now,
+    until: now + SIDE_COOLDOWN_MS,
+    totalMs: SIDE_COOLDOWN_MS,
+    reward: null
+  };
+
+  // Тик может прийти на миллисекунду раньше — снимаем откат отдельным таймером.
+  window.setTimeout(() => {
+    if (state.sideBusy?.id === id && !state.sideBusy.reward) finishSideAction();
+  }, SIDE_COOLDOWN_MS + 40);
 
   renderAll();
   save();
-  haptic('success');
-  playSound('success');
 }
 
 function finishSideAction() {

@@ -180,7 +180,14 @@ function assignDailyDuty() {
 
 function updateStreak() {
   const today = todayKey();
-  if (state.streak.lastDate === today) return false;
+  if (state.streak.lastDate === today) {
+    // Серия не рвётся, но после сброса счётчик должен начинаться с одного дня.
+    if ((Number(state.streak.count) || 0) < 1) {
+      state.streak.count = 1;
+      return true;
+    }
+    return false;
+  }
   if (state.streak.lastDate === yesterdayKey()) state.streak.count += 1;
   else state.streak.count = 1;
   state.streak.lastDate = today;
