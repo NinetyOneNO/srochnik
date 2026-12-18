@@ -58,20 +58,6 @@ function leaderboardEntries() {
   return [...bots, player].sort((a, b) => b.xp - a.xp || (a.isPlayer ? -1 : 1));
 }
 
-function myLeaderboardPlace() {
-  if (cloudLeaderboard?.me) {
-    return {
-      place: Number(cloudLeaderboard.me.place) || 0,
-      total: Number(cloudLeaderboard.total) || 0
-    };
-  }
-  const entries = leaderboardEntries();
-  return {
-    place: entries.findIndex((entry) => entry.isPlayer) + 1,
-    total: entries.length
-  };
-}
-
 function renderStaff() {
   if (cloudReady && !cloudLeaderboard && !leaderboardLoading && !leaderboardError) {
     refreshLeaderboard();
